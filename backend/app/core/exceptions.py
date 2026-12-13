@@ -87,6 +87,24 @@ class ConflictException(AppException):
         )
 
 
+class DatabaseUnavailableException(AppException):
+    """Raised when database configuration or connectivity fails safely."""
+
+    def __init__(
+        self,
+        message: str = "Database service is currently unavailable.",
+        *,
+        code: str = "DATABASE_UNAVAILABLE",
+        details: list[ErrorDetail] | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code=code,
+            details=details,
+        )
+
+
 def _get_correlation_id(request: Request) -> str:
     state_id = getattr(request.state, "correlation_id", None)
     if isinstance(state_id, str) and state_id:

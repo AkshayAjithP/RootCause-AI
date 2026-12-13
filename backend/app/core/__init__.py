@@ -5,6 +5,7 @@ from app.core.exceptions import (
     AppException,
     BadRequestException,
     ConflictException,
+    DatabaseUnavailableException,
     NotFoundException,
     register_exception_handlers,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "AppException",
     "BadRequestException",
     "ConflictException",
+    "DatabaseUnavailableException",
     "NotFoundException",
     "Settings",
     "configure_logging",
