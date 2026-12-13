@@ -3,11 +3,13 @@
 from functools import lru_cache
 import json
 from typing import Annotated, Any, Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 AppEnvironment = Literal["development", "staging", "production", "test"]
+LogFormat = Literal["text", "json"]
 
 
 class Settings(BaseSettings):
@@ -30,18 +32,47 @@ class Settings(BaseSettings):
     APP_ENV: AppEnvironment = "development"
     DEBUG: bool = False
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] | None = None
+    LOG_FORMAT: LogFormat | None = None
+    ENABLE_DOCS: bool | None = None
     API_V1_PREFIX: str = "/api/v1"
 
-    # CORS
+    # CORS & Frontend Origin
     CORS_ORIGINS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:5173"]
     )
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
 
-    # Future integrations (prepared without active connections)
+    # Database & LLM
     DATABASE_URL: SecretStr | None = None
     LLM_PROVIDER: str | None = None
     LLM_API_KEY: SecretStr | None = None
     LLM_MODEL: str | None = None
+
+    # Security & Cookies
+    JWT_SECRET_KEY: SecretStr | None = None
+    COOKIE_SECURE: bool | None = None
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Resolve effective Secure flag for cookies."""
+        if self.COOKIE_SECURE is not None:
+            return self.COOKIE_SECURE
+        return self.APP_ENV in ("staging", "production")
+
+    @property
+    def effective_log_format(self) -> LogFormat:
+        """Resolve effective log format (JSON in staging/production by default)."""
+        if self.LOG_FORMAT is not None:
+            return self.LOG_FORMAT
+        return "json" if self.APP_ENV in ("staging", "production") else "text"
+
+    @property
+    def enable_docs(self) -> bool:
+        """Resolve whether OpenAPI docs routes should be exposed."""
+        if self.ENABLE_DOCS is not None:
+            return self.ENABLE_DOCS
+        return self.APP_ENV != "production"
 
     @field_validator("APP_NAME", "APP_VERSION")
     @classmethod
@@ -98,21 +129,80 @@ class Settings(BaseSettings):
         raw = value.get_secret_value().strip()
         if not raw:
             return None
-        if not raw.startswith("postgresql"):
+        scheme = raw.split("://", 1)[0].lower() if "://" in raw else ""
+        if scheme not in ("postgresql", "postgresql+psycopg", "postgresql+psycopg2"):
             raise ValueError(
-                "DATABASE_URL must be a valid PostgreSQL connection string "
-                "(starting with 'postgresql://', 'postgresql+asyncpg://', etc.)"
+                "DATABASE_URL must use a supported synchronous PostgreSQL driver "
+                "('postgresql://', 'postgresql+psycopg://', or 'postgresql+psycopg2://')"
             )
+        parsed = urlparse(raw)
+        if not parsed.hostname:
+            raise ValueError("DATABASE_URL must include a valid database hostname")
         return SecretStr(raw)
+
+    @field_validator("JWT_SECRET_KEY")
+    @classmethod
+    def validate_jwt_secret_key(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        raw = value.get_secret_value().strip()
+        if not raw:
+            return None
+        return SecretStr(raw)
+
+    @field_validator("FRONTEND_BASE_URL")
+    @classmethod
+    def validate_frontend_base_url(cls, value: str) -> str:
+        stripped = value.strip().rstrip("/")
+        if not stripped.startswith(("http://", "https://")):
+            raise ValueError(
+                "FRONTEND_BASE_URL must start with 'http://' or 'https://'"
+            )
+        return stripped
 
     @model_validator(mode="after")
     def validate_environment_rules(self) -> "Settings":
-        if self.APP_ENV == "production":
+        if self.COOKIE_SAMESITE == "none" and not self.cookie_secure:
+            raise ValueError(
+                "COOKIE_SECURE must be True when COOKIE_SAMESITE is 'none'"
+            )
+        if self.APP_ENV in ("production", "staging"):
             if self.DEBUG:
-                raise ValueError("DEBUG must be False when APP_ENV is 'production'")
+                raise ValueError(
+                    f"DEBUG must be False when APP_ENV is '{self.APP_ENV}'"
+                )
+            if self.DATABASE_URL is None:
+                raise ValueError(
+                    f"DATABASE_URL is required when APP_ENV is '{self.APP_ENV}'"
+                )
+            if self.JWT_SECRET_KEY is None:
+                raise ValueError(
+                    f"JWT_SECRET_KEY is required when APP_ENV is '{self.APP_ENV}'"
+                )
+            if len(self.JWT_SECRET_KEY.get_secret_value()) < 32:
+                raise ValueError(
+                    "JWT_SECRET_KEY must be at least 32 characters in production and staging"
+                )
+            if "CORS_ORIGINS" not in self.model_fields_set:
+                raise ValueError(
+                    f"CORS_ORIGINS must be explicitly configured when APP_ENV is '{self.APP_ENV}'"
+                )
             if "*" in self.CORS_ORIGINS:
                 raise ValueError(
-                    "Wildcard '*' is not permitted in CORS_ORIGINS in production"
+                    f"Wildcard '*' is not permitted in CORS_ORIGINS when APP_ENV is '{self.APP_ENV}'"
+                )
+            for origin in self.CORS_ORIGINS:
+                if not origin.startswith("https://"):
+                    raise ValueError(
+                        f"CORS_ORIGINS must use HTTPS in {self.APP_ENV}: '{origin}'"
+                    )
+            if "FRONTEND_BASE_URL" not in self.model_fields_set:
+                raise ValueError(
+                    f"FRONTEND_BASE_URL must be explicitly configured when APP_ENV is '{self.APP_ENV}'"
+                )
+            if not self.FRONTEND_BASE_URL.startswith("https://"):
+                raise ValueError(
+                    f"FRONTEND_BASE_URL must use HTTPS when APP_ENV is '{self.APP_ENV}'"
                 )
         return self
 

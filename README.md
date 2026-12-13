@@ -39,8 +39,10 @@ RootCause AI/
 All environment-specific configuration and secrets are kept outside source code:
 
 - Never commit `.env` files, API keys, database credentials, or service account keys.
-- Use `.env.example` templates inside `frontend/` and `backend/` to document required environment variables.
-- In production on Google Cloud Run, inject configuration via Cloud Run environment variables and Secret Manager.
+- Use `.env.example` templates inside `frontend/` and `backend/` for local development and `docker compose` injection.
+- Backend `APP_ENV` (`development`, `test`, `staging`, `production`) enforces environment-specific startup validation: `staging` and `production` require `DATABASE_URL`, `JWT_SECRET_KEY` (>= 32 chars), `DEBUG=false`, HTTPS `CORS_ORIGINS` and `FRONTEND_BASE_URL`, and default to structured JSON `stdout` logging (`LOG_FORMAT=json`) with `SensitiveDataFilter` redaction. OpenAPI `/docs` is disabled by default in `production` unless `ENABLE_DOCS=true`.
+- Frontend `VITE_*` variables are embedded at Vite build time (`npm run build`) and must contain public client-safe values only.
+- In production/staging on Google Cloud Run, inject non-secret config via Cloud Run environment variables and sensitive values (`DATABASE_URL`, `JWT_SECRET_KEY`, `LLM_API_KEY`) via Google Secret Manager (see [Infrastructure Guide](infra/README.md)).
 
 ## Documentation
 

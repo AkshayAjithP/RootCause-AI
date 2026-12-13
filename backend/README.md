@@ -127,10 +127,16 @@ cp .env.example .env
 | `APP_NAME` | `RootCause AI` | Application display name |
 | `APP_VERSION` | `0.1.0` | Semantic API version |
 | `APP_ENV` | `development` | `development`, `staging`, `production`, or `test` |
-| `DEBUG` | `false` | FastAPI debug mode (forbidden when `APP_ENV=production`) |
+| `DEBUG` | `false` | FastAPI debug mode (forbidden in `staging` and `production`) |
+| `LOG_LEVEL` | `INFO` (`DEBUG` if `DEBUG=true`) | Python log level (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) |
+| `LOG_FORMAT` | `text` (`json` in `staging`/`production`) | Log formatter (`text` or structured Cloud Logging `json`) |
+| `ENABLE_DOCS` | `true` (`false` in `production`) | Expose `/docs`, `/redoc`, and `/openapi.json` |
 | `API_V1_PREFIX` | `/api/v1` | URL prefix for v1 API routes |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma-separated list or JSON array of allowed origins |
-| `DATABASE_URL` | `None` | Future Neon PostgreSQL URL (`SecretStr`, masked in logs) |
+| `CORS_ORIGINS` | `http://localhost:5173` | Explicit origins (required & HTTPS-only in `staging`/`production`; `*` forbidden) |
+| `FRONTEND_BASE_URL` | `http://localhost:5173` | Base frontend URL (required & HTTPS-only in `staging`/`production`) |
+| `DATABASE_URL` | `None` | Neon PostgreSQL URL (`postgresql://` or `postgresql+psycopg://`; required in `staging`/`production`) |
+| `JWT_SECRET_KEY` | `None` | JWT signing secret (`>=32` chars; required in `staging`/`production`) |
+| `COOKIE_SECURE` | `false` (`true` in `staging`/`production`) | `Secure` flag for cookies |
 | `LLM_PROVIDER` | `None` | Future LLM provider identifier (e.g. `gemini`) |
 | `LLM_API_KEY` | `None` | Future LLM API key (`SecretStr`, masked in logs) |
 | `LLM_MODEL` | `None` | Future LLM model identifier |

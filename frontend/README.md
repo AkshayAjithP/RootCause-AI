@@ -74,6 +74,7 @@ Outputs the compiled production bundle to `frontend/dist/`.
 ## Configuration & API Integration
 
 - Copy `.env.example` to `.env` for local development (ignored by Git).
+- `VITE_APP_ENV` sets the frontend environment (`development`, `staging`, or `production`; defaults to `development`).
 - `VITE_API_BASE_URL` must point to the backend service origin (e.g., `http://localhost:8000`, **not** `/api/v1`) so both root probes (`/health`, `/ready`) and versioned routes (`/api/v1/...`) resolve cleanly.
 - `VITE_API_TIMEOUT_MS` sets the default `AbortController` request timeout (default `8000` ms).
-- Only expose non-sensitive, client-safe variables prefixed with `VITE_`. Never place secrets in frontend configuration.
+- **Build-time embedding:** Vite embeds `VITE_*` values into the static `dist/` bundle at `npm run build` time; they are **not** runtime secrets. Never store backend secrets, JWT keys, database URLs, or private API keys in frontend environment variables.

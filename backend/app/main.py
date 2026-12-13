@@ -1,13 +1,17 @@
 """FastAPI application entry point."""
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
-from app.core.logging import configure_logging
+from app.core.logging import configure_logging, resolve_log_level
 from app.core.middleware import RequestContextMiddleware
+
+logger = logging.getLogger("app.startup")
 
 
 OPENAPI_TAGS = [
@@ -27,15 +31,27 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
 
+    docs_enabled = settings.enable_docs
     application = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         description=settings.APP_DESCRIPTION,
         debug=settings.DEBUG,
         openapi_tags=OPENAPI_TAGS,
-        docs_url="/docs",
-        redoc_url="/redoc",
-        openapi_url="/openapi.json",
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
+    )
+
+    logger.info(
+        "Application configured (name=%s env=%s log_level=%s log_format=%s docs_enabled=%s db_configured=%s cors_origins=%d)",
+        settings.APP_NAME,
+        settings.APP_ENV,
+        logging.getLevelName(resolve_log_level(settings)),
+        settings.effective_log_format,
+        docs_enabled,
+        settings.DATABASE_URL is not None,
+        len(settings.CORS_ORIGINS),
     )
 
     register_exception_handlers(application)

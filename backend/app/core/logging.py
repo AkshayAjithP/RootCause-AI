@@ -1,6 +1,8 @@
 """Application logging configuration and correlation ID context."""
 
 from contextvars import ContextVar
+from datetime import datetime, timezone
+import json
 import logging
 import re
 import sys
@@ -64,6 +66,24 @@ class SensitiveDataFilter(logging.Filter):
         return True
 
 
+class JsonLogFormatter(logging.Formatter):
+    """Dependency-free structured JSON formatter compatible with Cloud Logging."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, object] = {
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+            "severity": record.levelname,
+            "logger": record.name,
+            "correlation_id": getattr(record, "correlation_id", correlation_id_ctx.get()),
+            "message": redact_sensitive_text(record.getMessage()),
+        }
+        if record.exc_info:
+            payload["exception"] = redact_sensitive_text(
+                self.formatException(record.exc_info)
+            )
+        return json.dumps(payload, default=str)
+
+
 def resolve_log_level(settings: Settings) -> int:
     """Determine the effective log level from DEBUG and LOG_LEVEL settings."""
     if settings.LOG_LEVEL is not None:
@@ -72,12 +92,15 @@ def resolve_log_level(settings: Settings) -> int:
 
 
 def configure_logging(settings: Settings) -> None:
-    """Configure root and application loggers with readable output."""
+    """Configure root and application loggers with text or JSON output."""
     level = resolve_log_level(settings)
-    formatter = logging.Formatter(
-        fmt="%(asctime)s | %(levelname)-8s | %(name)s | [%(correlation_id)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    if settings.effective_log_format == "json":
+        formatter: logging.Formatter = JsonLogFormatter()
+    else:
+        formatter = logging.Formatter(
+            fmt="%(asctime)s | %(levelname)-8s | %(name)s | [%(correlation_id)s] %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S",
+        )
 
     handler = logging.StreamHandler(sys.stdout)
     handler.setLevel(level)
@@ -95,6 +118,9 @@ def configure_logging(settings: Settings) -> None:
         uv_logger.handlers.clear()
         uv_logger.propagate = True
         uv_logger.setLevel(level)
+
+    # Ensure startup logger remains enabled even if Alembic fileConfig ran earlier
+    logging.getLogger("app.startup").disabled = False
 
     # Silence uvicorn's raw access logger in favor of RequestContextMiddleware
     access_logger = logging.getLogger("uvicorn.access")

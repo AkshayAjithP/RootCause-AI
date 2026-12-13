@@ -1,0 +1,71 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: rootcause-ai-backend
+  labels:
+    app.kubernetes.io/name: rootcause-ai-backend
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "5"
+    spec:
+      # Dedicated runtime service account; grant roles/secretmanager.secretAccessor
+      # on rootcause-database-url, rootcause-jwt-secret-key, and rootcause-llm-api-key.
+      serviceAccountName: rootcause-backend@PROJECT_ID.iam.gserviceaccount.com
+      containerConcurrency: 80
+      timeoutSeconds: 60
+      containers:
+        - image: REGION-docker.pkg.dev/PROJECT_ID/rootcause-ai/backend:TAG
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_ENV
+              value: "production"
+            - name: DEBUG
+              value: "false"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: LOG_FORMAT
+              value: "json"
+            - name: ENABLE_DOCS
+              value: "false"
+            - name: CORS_ORIGINS
+              value: "https://app.example.com"
+            - name: FRONTEND_BASE_URL
+              value: "https://app.example.com"
+            # Cookie policy:
+            # - Shared custom domain (default): COOKIE_SAMESITE="lax", COOKIE_SECURE="true"
+            # - Separate frontend/backend *.run.app origins: set COOKIE_SAMESITE="none" with COOKIE_SECURE="true"
+            - name: COOKIE_SECURE
+              value: "true"
+            - name: COOKIE_SAMESITE
+              value: "lax"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: rootcause-database-url
+                  key: latest
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rootcause-jwt-secret-key
+                  key: latest
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rootcause-llm-api-key
+                  key: latest
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 30
