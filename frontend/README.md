@@ -52,13 +52,15 @@ npm run dev
 
 Starts the Vite development server (default: `http://localhost:5173`).
 
-### Type Checking
+### Type Checking & Tests
 
 ```bash
 npm run typecheck
+npm test
 ```
 
-Runs `tsc -b --noEmit` with strict TypeScript checking enabled.
+- `npm run typecheck` runs `tsc -b --noEmit` with strict TypeScript checking enabled.
+- `npm test` runs Vitest unit/integration tests (including `apiClient` error, timeout, and correlation ID tests).
 
 ### Production Build & Preview
 
@@ -69,7 +71,9 @@ npm run preview
 
 Outputs the compiled production bundle to `frontend/dist/`.
 
-## Configuration
+## Configuration & API Integration
 
 - Copy `.env.example` to `.env` for local development (ignored by Git).
+- `VITE_API_BASE_URL` must point to the backend service origin (e.g., `http://localhost:8000`, **not** `/api/v1`) so both root probes (`/health`, `/ready`) and versioned routes (`/api/v1/...`) resolve cleanly.
+- `VITE_API_TIMEOUT_MS` sets the default `AbortController` request timeout (default `8000` ms).
 - Only expose non-sensitive, client-safe variables prefixed with `VITE_`. Never place secrets in frontend configuration.

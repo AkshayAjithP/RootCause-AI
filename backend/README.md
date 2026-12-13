@@ -150,8 +150,15 @@ cp .env.example .env
     }
   }
   ```
-- **Correlation IDs**: Every request receives an `X-Correlation-ID` response header (preserving a valid incoming `X-Correlation-ID` / `X-Request-ID` header or generating a UUID) and attaches it to all log records for that request.
+- **Correlation IDs**: Every request receives an `X-Correlation-ID` response header (preserving a valid incoming `X-Correlation-ID` / `X-Request-ID` header or generating a UUID) and attaches it to all log records for that request. `CORSMiddleware` explicitly exposes `X-Correlation-ID` to allowed frontend origins (`CORS_ORIGINS`).
 - **Secret Safety**: Client responses never include stack traces, internal paths, or raw validation inputs; log filters redact common credential patterns (`postgresql://`, `Bearer`, `password`, `api_key`).
+
+## Running Tests
+
+```bash
+cd backend
+.venv/bin/pytest ../tests/backend
+```
 
 ## Database Engine & Session Management (SQLAlchemy 2.x + Psycopg 3)
 

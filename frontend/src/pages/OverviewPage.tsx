@@ -1,5 +1,6 @@
 import { Calendar } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
+import { BackendStatusBadge } from '../components/system/BackendStatusBadge'
 import { Badge } from '../components/ui/Badge'
 import { ExceptionDistributionCard } from '../features/overview/components/ExceptionDistributionCard'
 import { KpiSummaryGrid } from '../features/overview/components/KpiSummaryGrid'
@@ -20,7 +21,8 @@ export function OverviewPage() {
       title="Welcome back, Alex"
       description="Monitor financial control health, triage open invoice exceptions, and track active root-cause investigations across your connected ledgers."
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <BackendStatusBadge />
           <Badge variant="neutral" className="gap-1.5 py-1">
             <Calendar className="h-3 w-3" aria-hidden="true" />
             Q4 FY26 · Last 30 days
