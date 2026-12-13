@@ -2,7 +2,11 @@
 
 from fastapi import APIRouter
 
-api_v1_router = APIRouter()
+from app.api.v1.admin import router as admin_router
+from app.api.v1.auth import router as auth_router
+from app.api.v1.workspaces import router as workspaces_router
 
-# Feature routers for v1 will be registered here in upcoming milestones:
-# api_v1_router.include_router(health.router)
+api_v1_router = APIRouter()
+api_v1_router.include_router(auth_router)
+api_v1_router.include_router(workspaces_router)
+api_v1_router.include_router(admin_router)

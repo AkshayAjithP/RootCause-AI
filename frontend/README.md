@@ -77,3 +77,11 @@ Outputs the compiled production bundle to `frontend/dist/`.
 - `VITE_API_BASE_URL` must point to the backend service origin (e.g., `http://localhost:8000`, **not** `/api/v1`) so both root probes (`/health`, `/ready`) and versioned routes (`/api/v1/...`) resolve cleanly.
 - `VITE_API_TIMEOUT_MS` sets the default `AbortController` request timeout (default `8000` ms).
 - Only expose non-sensitive, client-safe variables prefixed with `VITE_`. Never place secrets in frontend configuration.
+
+## Authentication & Workspace Switching
+
+- **In-memory access tokens**: Access tokens are stored strictly in React memory (`AuthContext`), while refresh tokens remain in backend-managed `HttpOnly` cookies (`credentials: 'include'`).
+- **Single-flight refresh**: Concurrent `401` responses and React `StrictMode` startup restoration share one in-flight `POST /api/v1/auth/refresh` request with `X-Requested-With: RootCauseUI`.
+- **Route protection**: Unauthenticated users are redirected to `/login` (with validated internal `from` paths), and users with `must_change_password=true` are routed to `/change-password`.
+- **Workspace context**: Active workspace selection is validated against `/api/v1/auth/me` memberships and injected as `X-Workspace-ID` on workspace-scoped API calls. Super Admin accounts without explicit workspace membership do not receive implicit workspace access.
+- **Administration UI (`/administration`)**: Role-scoped tabs for **Workspace Admin** (`Members`, `Invitations`, `Workspace Settings`, `Workspace Audit Logs`) and **Super Admin** (`Platform Users`, `Platform Workspaces`, `Platform Audit Logs`). Generated temporary passwords are kept strictly in transient React state and cleared on dismissal or unmount.

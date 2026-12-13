@@ -52,4 +52,9 @@ All environment-specific configuration and secrets are kept outside source code:
 
 ## Status
 
-**Milestone 01 – Task 01**: Repository architecture and project structure initialized. Application features, database models, authentication, and business logic will be implemented in subsequent milestones.
+**Milestone 01 (WP-01 through WP-06)** is implemented:
+- **Foundation & Database:** React + TypeScript + Vite frontend, FastAPI backend, SQLAlchemy 2.x + Alembic PostgreSQL migrations.
+- **Authentication & Multi-Tenant Isolation (WP-06):**
+  - Invite-only onboarding with Argon2id password hashing, mandatory first-login password change, short-lived JWT access tokens (in-memory on frontend), and rotating `HttpOnly` refresh cookies with reuse detection.
+  - Strict role separation between platform **Super Admin** (manages users, workspaces, and platform-level audit logs `workspace_id IS NULL`) and workspace roles (**Workspace Admin**, **Analyst**, **Reviewer**). Super Admins have no implicit access to workspace records or workspace audit logs without explicit active membership.
+  - Administration UI at `/administration` for Platform Users, Platform Workspaces, Platform Audit Logs, Workspace Members, Invitations, Workspace Settings, and Workspace Audit Logs.

@@ -1,29 +1,66 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { ProtectedRoute } from '../components/auth/ProtectedRoute'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { NAVIGATION_ITEMS } from '../config/navigation'
+import { useAuth } from '../hooks/useAuth'
+import { ChangePasswordPage } from '../pages/auth/ChangePasswordPage'
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage'
+import { LoginPage } from '../pages/auth/LoginPage'
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage'
+import { AdministrationPage } from '../pages/AdministrationPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { OverviewPage } from '../pages/OverviewPage'
+
+function AuthenticatedIndexRedirect() {
+  const { user, activeMembership } = useAuth()
+  if (user?.is_super_admin && !activeMembership) {
+    return <Navigate to="/administration" replace />
+  }
+  return <Navigate to="/overview" replace />
+}
 
 export function AppRouter() {
   return (
     <Routes>
-      <Route element={<DashboardLayout />}>
-        <Route index element={<Navigate to="/overview" replace />} />
-        {NAVIGATION_ITEMS.map((item) => (
-          <Route
-            key={item.id}
-            path={item.path}
-            element={
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route
+        path="/change-password"
+        element={
+          <ProtectedRoute allowPasswordChangePending>
+            <ChangePasswordPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<DashboardLayout />}>
+          <Route index element={<AuthenticatedIndexRedirect />} />
+          {NAVIGATION_ITEMS.map((item) => {
+            const page =
               item.id === 'overview' ? (
                 <OverviewPage />
+              ) : item.id === 'administration' ? (
+                <AdministrationPage />
               ) : (
                 <ModulePlaceholderPage item={item} />
               )
-            }
-          />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
+
+            const guardedPage =
+              item.id === 'administration' ? (
+                <ProtectedRoute allowAdministrationAccess>{page}</ProtectedRoute>
+              ) : (
+                <ProtectedRoute requireWorkspaceMembership>
+                  {page}
+                </ProtectedRoute>
+              )
+
+            return <Route key={item.id} path={item.path} element={guardedPage} />
+          })}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )

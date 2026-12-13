@@ -1,5 +1,7 @@
-import { Menu, Moon, PanelLeft, Sun, User } from 'lucide-react'
+import { Menu, Moon, PanelLeft, Sun } from 'lucide-react'
 import { useTheme } from '../../hooks/useTheme'
+import { UserMenu } from './UserMenu'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 
 interface HeaderProps {
   pageTitle: string
@@ -55,6 +57,8 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        <WorkspaceSwitcher />
+
         {/* Theme toggle */}
         <button
           type="button"
@@ -74,23 +78,7 @@ export function Header({
           )}
         </button>
 
-        {/* User profile area (static placeholder, no auth yet) */}
-        <div className="flex items-center gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/70 py-1.5 pr-3 pl-1.5 dark:border-slate-800 dark:bg-slate-800/50">
-          <div
-            className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600/10 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300"
-            aria-hidden="true"
-          >
-            <User className="h-4 w-4" />
-          </div>
-          <div className="hidden text-left leading-tight sm:block">
-            <p className="text-xs font-medium text-slate-900 dark:text-slate-100">
-              Alex Morgan
-            </p>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Controls Lead
-            </p>
-          </div>
-        </div>
+        <UserMenu />
       </div>
     </header>
   )

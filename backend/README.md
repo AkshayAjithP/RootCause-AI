@@ -202,3 +202,15 @@ alembic downgrade -1
 # Preview SQL in offline mode without executing
 alembic upgrade head --sql
 ```
+
+## Authentication, Workspaces & Security Boundaries (WP-06)
+
+- **Authentication (`/api/v1/auth`):** Argon2id (`pwdlib[argon2]`), HS256 JWT access tokens (`15m` default), opaque rotating `HttpOnly` refresh cookies (`7d` default) with session family reuse detection, single-use password-reset tokens, and mandatory first-login password change (`must_change_password`).
+- **Workspace & RBAC Isolation (`/api/v1/workspaces`):** All workspace-scoped routes require active `WorkspaceMembership` (`get_workspace_context`). Workspace roles are `workspace_admin`, `analyst`, and `reviewer`. Last-active `WorkspaceAdmin` demotion/removal is prevented using PostgreSQL row locking.
+- **Platform Administration (`/api/v1/admin`):** Restricted to `is_super_admin=True` (`require_super_admin`). Super Admins manage platform users, workspace lifecycle, and platform-level audit logs (`workspace_id IS NULL`), and never receive implicit access to workspace records or workspace audit logs (`/api/v1/workspaces/{workspace_id}/audit-logs`).
+- **Testing:** Run the backend suite against an isolated PostgreSQL test database (never the primary Neon database):
+
+```bash
+cd backend
+DATABASE_URL="postgresql+psycopg://<user>@localhost:5432/rootcause_wp06_test?sslmode=disable" .venv/bin/pytest ../tests/backend
+```

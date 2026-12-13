@@ -1,4 +1,6 @@
+import { useContext } from 'react'
 import { Calendar } from 'lucide-react'
+import { AuthContext } from '../app/AuthContext'
 import { PageShell } from '../components/layout/PageShell'
 import { BackendStatusBadge } from '../components/system/BackendStatusBadge'
 import { Badge } from '../components/ui/Badge'
@@ -16,9 +18,13 @@ import {
 } from '../features/overview/mockData'
 
 export function OverviewPage() {
+  const auth = useContext(AuthContext)
+  const firstName = auth?.user?.full_name.trim().split(/\s+/)[0]
+  const greeting = firstName ? `Welcome back, ${firstName}` : 'Welcome back'
+
   return (
     <PageShell
-      title="Welcome back, Alex"
+      title={greeting}
       description="Monitor financial control health, triage open invoice exceptions, and track active root-cause investigations across your connected ledgers."
       actions={
         <div className="flex flex-wrap items-center gap-2">

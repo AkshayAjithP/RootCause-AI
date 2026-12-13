@@ -1,5 +1,28 @@
 """Pydantic request and response schema definitions."""
 
+from app.schemas.admin import (
+    AdminAuditLogResponse,
+    AdminStatusUpdateRequest,
+    AdminUserCreatedResponse,
+    AdminUserCreateRequest,
+    AdminUserResponse,
+    AdminWorkspaceCreateRequest,
+    AdminWorkspaceResponse,
+    PaginatedAdminUsersResponse,
+    PaginatedAdminWorkspacesResponse,
+    PaginatedAuditLogsResponse,
+)
+from app.schemas.auth import (
+    AuthenticatedUserSummary,
+    AuthTokenResponse,
+    ChangePasswordRequest,
+    CurrentUserResponse,
+    ForgotPasswordRequest,
+    LoginRequest,
+    MessageResponse,
+    ResetPasswordRequest,
+    UserWorkspaceMembershipSummary,
+)
 from app.schemas.error import ErrorBody, ErrorDetail, ErrorResponse
 from app.schemas.system import (
     ComponentStatus,
@@ -7,13 +30,52 @@ from app.schemas.system import (
     ReadinessResponse,
     RootStatusResponse,
 )
+from app.schemas.workspace import (
+    InvitationAcceptRequest,
+    InvitationCreateRequest,
+    InvitationStatus,
+    MembershipRoleUpdateRequest,
+    WorkspaceDetailResponse,
+    WorkspaceInvitationResponse,
+    WorkspaceMemberResponse,
+    WorkspaceMembershipSummaryResponse,
+    WorkspaceUpdateRequest,
+)
 
 __all__ = [
+    "AdminAuditLogResponse",
+    "AdminStatusUpdateRequest",
+    "AdminUserCreateRequest",
+    "AdminUserCreatedResponse",
+    "AdminUserResponse",
+    "AdminWorkspaceCreateRequest",
+    "AdminWorkspaceResponse",
+    "AuthTokenResponse",
+    "AuthenticatedUserSummary",
+    "ChangePasswordRequest",
     "ComponentStatus",
+    "CurrentUserResponse",
     "ErrorBody",
     "ErrorDetail",
     "ErrorResponse",
+    "ForgotPasswordRequest",
     "HealthResponse",
+    "InvitationAcceptRequest",
+    "InvitationCreateRequest",
+    "InvitationStatus",
+    "LoginRequest",
+    "MembershipRoleUpdateRequest",
+    "MessageResponse",
+    "PaginatedAdminUsersResponse",
+    "PaginatedAdminWorkspacesResponse",
+    "PaginatedAuditLogsResponse",
     "ReadinessResponse",
+    "ResetPasswordRequest",
     "RootStatusResponse",
+    "UserWorkspaceMembershipSummary",
+    "WorkspaceDetailResponse",
+    "WorkspaceInvitationResponse",
+    "WorkspaceMemberResponse",
+    "WorkspaceMembershipSummaryResponse",
+    "WorkspaceUpdateRequest",
 ]

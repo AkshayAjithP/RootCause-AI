@@ -6,7 +6,10 @@ from app.core.exceptions import (
     BadRequestException,
     ConflictException,
     DatabaseUnavailableException,
+    ForbiddenException,
     NotFoundException,
+    RateLimitException,
+    UnauthorizedException,
     register_exception_handlers,
 )
 from app.core.logging import configure_logging, correlation_id_ctx
@@ -16,8 +19,11 @@ __all__ = [
     "BadRequestException",
     "ConflictException",
     "DatabaseUnavailableException",
+    "ForbiddenException",
     "NotFoundException",
+    "RateLimitException",
     "Settings",
+    "UnauthorizedException",
     "configure_logging",
     "correlation_id_ctx",
     "get_settings",

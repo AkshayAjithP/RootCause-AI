@@ -1,6 +1,11 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
-import { NAV_SECTIONS, NAVIGATION_ITEMS } from '../../config/navigation'
+import {
+  NAV_SECTIONS,
+  NAVIGATION_ITEMS,
+  isNavItemVisible,
+} from '../../config/navigation'
+import { useAuth } from '../../hooks/useAuth'
 import { BrandLogo } from './BrandLogo'
 
 interface SidebarProps {
@@ -16,6 +21,8 @@ export function Sidebar({
   onToggleCollapse,
   onCloseMobile,
 }: SidebarProps) {
+  const { user, activeMembership } = useAuth()
+
   const renderNavContent = (isCompact: boolean) => (
     <div className="flex h-full flex-col">
       {/* Brand header */}
@@ -51,8 +58,13 @@ export function Sidebar({
       >
         {NAV_SECTIONS.map((section) => {
           const items = NAVIGATION_ITEMS.filter(
-            (item) => item.section === section.key,
+            (item) =>
+              item.section === section.key &&
+              isNavItemVisible(item, user, activeMembership),
           )
+          if (items.length === 0) {
+            return null
+          }
           return (
             <div key={section.key}>
               {!isCompact && (

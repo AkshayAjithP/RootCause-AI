@@ -38,6 +38,37 @@ export interface ApiRequestOptions {
   timeoutMs?: number
   signal?: AbortSignal
   baseUrl?: string
+  credentials?: RequestCredentials
+  skipAuth?: boolean
+  skipWorkspace?: boolean
+}
+
+export interface ApiAuthHandlers {
+  getAccessToken: () => string | null
+  getActiveWorkspaceId: () => string | null
+  refreshAccessToken: () => Promise<string | null>
+  onAuthFailure?: () => void
+}
+
+let authHandlers: ApiAuthHandlers | null = null
+
+export function setApiAuthHandlers(handlers: ApiAuthHandlers | null): void {
+  authHandlers = handlers
+}
+
+const NO_REFRESH_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/reset-password',
+])
+
+function shouldAttemptRefresh(path: string, skipAuth: boolean): boolean {
+  if (skipAuth || !authHandlers) {
+    return false
+  }
+  const normalizedPath = path.split('?')[0]
+  return !NO_REFRESH_PATHS.has(normalizedPath)
 }
 
 function buildUrl(baseUrl: string, path: string): string {
@@ -71,9 +102,10 @@ async function safeParseJson(response: Response): Promise<unknown> {
   }
 }
 
-export async function apiRequest<T>(
+async function executeRequest<T>(
   path: string,
-  options: ApiRequestOptions = {},
+  options: ApiRequestOptions,
+  overrideToken?: string | null,
 ): Promise<{ data: T; correlationId: string | null; status: number }> {
   const {
     method = 'GET',
@@ -82,6 +114,9 @@ export async function apiRequest<T>(
     timeoutMs = env.apiTimeoutMs,
     signal: externalSignal,
     baseUrl = env.apiBaseUrl,
+    credentials,
+    skipAuth = false,
+    skipWorkspace = false,
   } = options
 
   const controller = new AbortController()
@@ -112,6 +147,21 @@ export async function apiRequest<T>(
     ...headers,
   }
 
+  if (!skipAuth && authHandlers) {
+    const token =
+      overrideToken !== undefined ? overrideToken : authHandlers.getAccessToken()
+    if (token && !requestHeaders.Authorization) {
+      requestHeaders.Authorization = `Bearer ${token}`
+    }
+  }
+
+  if (!skipWorkspace && authHandlers) {
+    const workspaceId = authHandlers.getActiveWorkspaceId()
+    if (workspaceId && !requestHeaders['X-Workspace-ID']) {
+      requestHeaders['X-Workspace-ID'] = workspaceId
+    }
+  }
+
   let serializedBody: string | undefined
   if (body !== undefined) {
     requestHeaders['Content-Type'] = 'application/json'
@@ -124,6 +174,7 @@ export async function apiRequest<T>(
       headers: requestHeaders,
       body: serializedBody,
       signal: controller.signal,
+      ...(credentials ? { credentials } : {}),
     })
 
     const correlationId = response.headers.get('X-Correlation-ID')
@@ -205,6 +256,27 @@ export async function apiRequest<T>(
   }
 }
 
+export async function apiRequest<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<{ data: T; correlationId: string | null; status: number }> {
+  try {
+    return await executeRequest<T>(path, options)
+  } catch (error) {
+    if (
+      error instanceof ApiClientError &&
+      error.status === 401 &&
+      shouldAttemptRefresh(path, Boolean(options.skipAuth))
+    ) {
+      const nextToken = await authHandlers?.refreshAccessToken()
+      if (nextToken) {
+        return await executeRequest<T>(path, options, nextToken)
+      }
+    }
+    throw error
+  }
+}
+
 export const apiClient = {
   get: <T>(path: string, options?: Omit<ApiRequestOptions, 'method' | 'body'>) =>
     apiRequest<T>(path, { ...options, method: 'GET' }),
@@ -213,4 +285,18 @@ export const apiClient = {
     body?: unknown,
     options?: Omit<ApiRequestOptions, 'method' | 'body'>,
   ) => apiRequest<T>(path, { ...options, method: 'POST', body }),
+  put: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<ApiRequestOptions, 'method' | 'body'>,
+  ) => apiRequest<T>(path, { ...options, method: 'PUT', body }),
+  patch: <T>(
+    path: string,
+    body?: unknown,
+    options?: Omit<ApiRequestOptions, 'method' | 'body'>,
+  ) => apiRequest<T>(path, { ...options, method: 'PATCH', body }),
+  delete: <T>(
+    path: string,
+    options?: Omit<ApiRequestOptions, 'method' | 'body'>,
+  ) => apiRequest<T>(path, { ...options, method: 'DELETE' }),
 }
