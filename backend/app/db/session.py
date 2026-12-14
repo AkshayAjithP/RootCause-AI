@@ -1,9 +1,9 @@
 """Synchronous SQLAlchemy session management and FastAPI dependency."""
 
+import logging
 from collections.abc import Generator
 from contextlib import contextmanager
 from functools import lru_cache
-import logging
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -33,7 +33,7 @@ def create_session() -> Session:
 
 
 @contextmanager
-def transactional_session(session: Session) -> Generator[Session, None, None]:
+def transactional_session(session: Session) -> Generator[Session]:
     """Commit on clean exit and roll back on any exception.
 
     Use this helper for explicit write units of work instead of auto-committing
@@ -47,7 +47,7 @@ def transactional_session(session: Session) -> Generator[Session, None, None]:
         raise
 
 
-def get_db() -> Generator[Session, None, None]:
+def get_db() -> Generator[Session]:
     """FastAPI dependency yielding one SQLAlchemy Session per request.
 
     Sessions are never auto-committed; callers control commit boundaries.

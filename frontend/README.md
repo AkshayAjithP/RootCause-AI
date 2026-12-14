@@ -52,15 +52,17 @@ npm run dev
 
 Starts the Vite development server (default: `http://localhost:5173`).
 
-### Type Checking & Tests
+### Linting, Type Checking & Tests
 
 ```bash
+npm run lint
 npm run typecheck
 npm test
 ```
 
+- `npm run lint` runs ESLint (`eslint.config.js`) across TypeScript and React Hooks rules.
 - `npm run typecheck` runs `tsc -b --noEmit` with strict TypeScript checking enabled.
-- `npm test` runs Vitest unit/integration tests (including `apiClient` error, timeout, and correlation ID tests).
+- `npm test` runs Vitest (`vitest.config.ts` with `jsdom` + Testing Library) covering `apiClient`, `env`, health API integration, and application shell components.
 
 ### Production Build & Preview
 

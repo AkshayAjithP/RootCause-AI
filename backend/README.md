@@ -208,3 +208,17 @@ alembic downgrade -1
 # Preview SQL in offline mode without executing
 alembic upgrade head --sql
 ```
+
+## Linting & Testing
+
+```bash
+# Run Ruff lint check from repository root
+backend/.venv/bin/ruff check backend tests/backend
+
+# Run Python compilation and Pytest against an isolated PostgreSQL test database
+cd backend
+.venv/bin/python -m compileall app
+DATABASE_URL="postgresql+psycopg://<user>@localhost:5432/rootcause_wp06_test?sslmode=disable" .venv/bin/pytest ../tests/backend
+```
+
+Never point `DATABASE_URL` at a Neon development/production database when running `pytest`.

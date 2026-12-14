@@ -19,18 +19,30 @@ export function ExceptionDistributionCard({
 }: ExceptionDistributionCardProps) {
   const totalCount = items.reduce((sum, item) => sum + item.count, 0)
 
-  let cumulativePercent = 0
-  const segments = items.map((item) => {
-    const fraction = totalCount > 0 ? item.count / totalCount : 0
-    const dashLength = fraction * CIRCUMFERENCE
-    const dashOffset = -cumulativePercent * CIRCUMFERENCE
-    cumulativePercent += fraction
-    return {
-      ...item,
-      dashLength,
-      dashOffset,
-    }
-  })
+  const { segments } = items.reduce<{
+    segments: Array<
+      (typeof items)[number] & { dashLength: number; dashOffset: number }
+    >
+    cumulativePercent: number
+  }>(
+    (acc, item) => {
+      const fraction = totalCount > 0 ? item.count / totalCount : 0
+      const dashLength = fraction * CIRCUMFERENCE
+      const dashOffset = -acc.cumulativePercent * CIRCUMFERENCE
+      return {
+        segments: [
+          ...acc.segments,
+          {
+            ...item,
+            dashLength,
+            dashOffset,
+          },
+        ],
+        cumulativePercent: acc.cumulativePercent + fraction,
+      }
+    },
+    { segments: [], cumulativePercent: 0 },
+  )
 
   return (
     <Card className="flex flex-col">

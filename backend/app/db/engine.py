@@ -1,7 +1,7 @@
 """Synchronous SQLAlchemy 2.x engine configuration for Neon PostgreSQL (Psycopg 3)."""
 
-from functools import lru_cache
 import logging
+from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url

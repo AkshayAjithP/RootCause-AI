@@ -54,4 +54,4 @@ All environment-specific configuration and secrets are kept outside source code:
 
 ## Status
 
-**Milestone 01 – Task 01**: Repository architecture and project structure initialized. Application features, database models, authentication, and business logic will be implemented in subsequent milestones.
+**Milestone 01 (WP-01 – WP-07)**: Repository architecture, React/TypeScript frontend, FastAPI backend, PostgreSQL/Alembic foundation, frontend/backend integration, environment/Docker/Cloud Run configuration, and automated Testing & GitHub Actions CI pipeline (`.github/workflows/ci.yml`) are implemented. See [Testing Guide](tests/README.md) for local and CI verification commands.

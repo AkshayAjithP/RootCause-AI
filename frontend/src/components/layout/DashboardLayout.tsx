@@ -8,6 +8,12 @@ export function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const { pathname } = useLocation()
+  const [prevPathname, setPrevPathname] = useState(pathname)
+
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname)
+    setMobileOpen(false)
+  }
 
   const activeNav = findNavItemByPath(pathname)
   const pageTitle = activeNav?.label ?? 'Page Not Found'
@@ -17,10 +23,6 @@ export function DashboardLayout() {
       ? `${activeNav.label} · RootCause AI`
       : 'Page Not Found · RootCause AI'
   }, [activeNav])
-
-  useEffect(() => {
-    setMobileOpen(false)
-  }, [pathname])
 
   useEffect(() => {
     if (!mobileOpen) return

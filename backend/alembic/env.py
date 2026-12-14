@@ -1,11 +1,12 @@
 """Alembic migration environment for RootCause AI."""
 
+import sys
 from logging.config import fileConfig
 from pathlib import Path
-import sys
+
+from sqlalchemy import Connection
 
 from alembic import context
-from sqlalchemy import Connection
 
 # Ensure backend/ is importable when running alembic CLI
 BACKEND_DIR = Path(__file__).resolve().parents[1]
