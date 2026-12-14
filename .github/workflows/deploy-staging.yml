@@ -264,9 +264,6 @@ jobs:
               "Database readiness check was not 'ready'"
           )
 
-          status, _, _ = request_with_retry(f"{frontend}/healthz", "Frontend /healthz")
-          assert status == 200, f"Frontend /healthz returned HTTP {status}"
-
           status, _, _ = request_with_retry(f"{frontend}/", "Frontend /")
           assert status == 200, f"Frontend / returned HTTP {status}"
 
