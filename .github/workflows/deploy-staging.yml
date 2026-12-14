@@ -91,7 +91,7 @@ jobs:
             local err_msg
             err_msg=$(cat "$err_file")
             rm -f "$err_file"
-            if echo "$err_msg" | grep -qiE "NOT_FOUND|could not be found|not found"; then
+            if echo "$err_msg" | grep -qiE "Cannot find service|NOT_FOUND|could not be found|not found"; then
               return 0
             fi
             echo "Failed to inspect Cloud Run service '$service': $err_msg" >&2
