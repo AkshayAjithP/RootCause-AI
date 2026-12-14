@@ -3,7 +3,7 @@ kind: Service
 metadata:
   name: ${SERVICE_NAME}
   labels:
-    app.kubernetes.io/name: rootcause-ai-backend
+    app: rootcause-ai-backend
     environment: ${ENVIRONMENT}
 spec:
   template:
