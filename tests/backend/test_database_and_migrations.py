@@ -62,12 +62,20 @@ def test_normalize_postgres_url_and_ssl_rules() -> None:
     )
     assert local_url.drivername in ("postgresql", "postgresql+psycopg")
     assert "sslmode" not in local_args
+    assert local_args.get("connect_timeout") == 5
 
     remote_url, remote_args = _normalize_postgres_url(
         "postgresql+psycopg2://user:pass@db.example.com:5432/appdb"
     )
     assert remote_url.drivername == "postgresql+psycopg"
     assert remote_args.get("sslmode") == "require"
+    assert remote_args.get("connect_timeout") == 5
+
+    custom_timeout_url, custom_timeout_args = _normalize_postgres_url(
+        "postgresql+psycopg://user:pass@db.example.com:5432/appdb?connect_timeout=10"
+    )
+    assert custom_timeout_url.drivername == "postgresql+psycopg"
+    assert "connect_timeout" not in custom_timeout_args
 
     with pytest.raises(DatabaseConfigError):
         _normalize_postgres_url("sqlite:///./test.db")

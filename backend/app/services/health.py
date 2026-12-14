@@ -1,10 +1,13 @@
 """Modular health and readiness check services."""
 
+import logging
 from collections.abc import Callable
 
 from app.core.config import Settings
+from app.db.engine import verify_database_connectivity
 from app.schemas.system import ComponentStatus, HealthResponse, ReadinessResponse
 
+logger = logging.getLogger("app.health")
 ReadinessCheck = Callable[[Settings], ComponentStatus]
 
 
@@ -13,9 +16,23 @@ def _check_application(_settings: Settings) -> ComponentStatus:
     return ComponentStatus(status="ready")
 
 
-# Register additional subsystem checks (e.g., database, external services) here
+def _check_database(settings: Settings) -> ComponentStatus:
+    """Verify PostgreSQL connectivity using the configured application engine."""
+    if settings.DATABASE_URL is None:
+        logger.warning("Database readiness check failed: DATABASE_URL is not configured.")
+        return ComponentStatus(status="unavailable")
+    try:
+        is_connected = verify_database_connectivity()
+        return ComponentStatus(status="ready" if is_connected else "unavailable")
+    except Exception as exc:  # noqa: BLE001 — never return 200 or leak DB details on probe failure
+        logger.warning("Database readiness check failed (%s).", type(exc).__name__)
+        return ComponentStatus(status="unavailable")
+
+
+# Register additional subsystem checks (e.g., external services) here
 READINESS_CHECKS: dict[str, ReadinessCheck] = {
     "application": _check_application,
+    "database": _check_database,
 }
 
 

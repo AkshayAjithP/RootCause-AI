@@ -2,6 +2,7 @@
 
 import logging
 from functools import lru_cache
+from typing import Any
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import URL, make_url
@@ -18,7 +19,7 @@ class DatabaseConfigError(RuntimeError):
     """Raised when database configuration is missing or invalid."""
 
 
-def _normalize_postgres_url(raw_url: str) -> tuple[URL, dict[str, str]]:
+def _normalize_postgres_url(raw_url: str) -> tuple[URL, dict[str, Any]]:
     """Parse and normalize a PostgreSQL URL for synchronous Psycopg 3."""
     try:
         parsed = make_url(raw_url)
@@ -41,7 +42,11 @@ def _normalize_postgres_url(raw_url: str) -> tuple[URL, dict[str, str]]:
             "Use 'postgresql://' or 'postgresql+psycopg://'."
         )
 
-    connect_args: dict[str, str] = {}
+    # Bound TCP connection establishment to 5s so readiness/requests do not hang
+    # on unreachable database endpoints while preserving URL-supplied overrides.
+    connect_args: dict[str, Any] = {}
+    if "connect_timeout" not in parsed.query:
+        connect_args["connect_timeout"] = 5
     host = (parsed.host or "").lower()
     if "sslmode" not in parsed.query and host not in _LOCAL_HOSTS:
         connect_args["sslmode"] = "require"
