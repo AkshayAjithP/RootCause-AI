@@ -10,8 +10,8 @@ export interface BadgeProps {
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
   neutral:
-    'bg-slate-100 text-slate-700 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
-  info: 'bg-indigo-50 text-indigo-700 ring-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800/60',
+    'bg-surface-alt text-ink-secondary ring-sand dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
+  info: 'bg-accent/10 text-accent ring-accent/25 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800/60',
   success:
     'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60',
   warning:

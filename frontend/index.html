@@ -10,7 +10,7 @@
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"
-      content="#f8fafc"
+      content="#F3EEE3"
     />
     <meta
       name="theme-color"
@@ -30,6 +30,8 @@
         if (dark) {
           document.documentElement.classList.add('dark');
           document.documentElement.style.colorScheme = 'dark';
+        } else {
+          document.documentElement.style.colorScheme = 'light';
         }
       } catch (e) {}
     </script>

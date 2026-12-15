@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  AuthProvider,
+  resetAuthSingleFlightForTests,
+} from '../../app/AuthContext'
 import { ThemeProvider } from '../../app/ThemeContext'
 import { AppRouter } from '../../app/router'
 import { ErrorBoundary } from '../ui/ErrorBoundary'
@@ -9,24 +13,65 @@ function ThrowingChild(): never {
   throw new Error('Simulated render failure')
 }
 
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
 describe('Application shell, routing, theme, and ErrorBoundary', () => {
   beforeEach(() => {
     window.localStorage.clear()
     document.documentElement.classList.remove('dark')
+    resetAuthSingleFlightForTests()
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify({
-            name: 'RootCause AI',
-            version: '0.1.0',
-            environment: 'test',
-            status: 'ready',
-            checks: { application: { status: 'ready' } },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        ),
-      ),
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.endsWith('/api/v1/auth/refresh')) {
+          return jsonResponse({
+            access_token: 'shell-test-token',
+            token_type: 'bearer',
+            expires_in: 900,
+            must_change_password: false,
+            user: {
+              id: 'user-shell-1',
+              username: 'alex',
+              email: 'alex@rootcause.local',
+              full_name: 'Alex Morgan',
+              is_super_admin: false,
+            },
+          })
+        }
+        if (url.endsWith('/api/v1/auth/me')) {
+          return jsonResponse({
+            user: {
+              id: 'user-shell-1',
+              username: 'alex',
+              email: 'alex@rootcause.local',
+              full_name: 'Alex Morgan',
+              is_super_admin: false,
+            },
+            must_change_password: false,
+            memberships: [
+              {
+                workspace_id: 'ws-shell-1',
+                workspace_name: 'Acme Finance',
+                workspace_slug: 'acme-finance',
+                role: 'analyst',
+              },
+            ],
+          })
+        }
+        return jsonResponse({
+          name: 'RootCause AI',
+          version: '0.1.0',
+          environment: 'test',
+          status: 'ready',
+          checks: { application: { status: 'ready' } },
+        })
+      }),
     )
   })
 
@@ -38,7 +83,9 @@ describe('Application shell, routing, theme, and ErrorBoundary', () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={['/overview']}>
-          <AppRouter />
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
         </MemoryRouter>
       </ThemeProvider>,
     )
@@ -67,7 +114,9 @@ describe('Application shell, routing, theme, and ErrorBoundary', () => {
     render(
       <ThemeProvider>
         <MemoryRouter initialEntries={['/non-existent-route']}>
-          <AppRouter />
+          <AuthProvider>
+            <AppRouter />
+          </AuthProvider>
         </MemoryRouter>
       </ThemeProvider>,
     )

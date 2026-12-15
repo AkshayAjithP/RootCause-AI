@@ -44,7 +44,7 @@ export function RecentExceptionsTable({ rows }: RecentExceptionsTableProps) {
         </div>
         <Link
           to="/exceptions"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-indigo-400 dark:hover:text-indigo-300 dark:focus-visible:ring-indigo-500"
         >
           View all
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function RecentExceptionsTable({ rows }: RecentExceptionsTableProps) {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+              <tr className="border-b border-sand bg-surface-alt/60 text-[11px] font-semibold tracking-wider text-ink-secondary uppercase dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
                 <th className="px-5 py-3">Supplier</th>
                 <th className="px-4 py-3">Invoice #</th>
                 <th className="px-4 py-3">Discrepancy Type</th>
@@ -64,27 +64,27 @@ export function RecentExceptionsTable({ rows }: RecentExceptionsTableProps) {
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+            <tbody className="divide-y divide-sand/70 dark:divide-slate-800/80">
               {rows.map((row) => (
                 <tr
                   key={row.id}
-                  className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+                  className="transition-colors hover:bg-surface-alt/50 dark:hover:bg-slate-800/40"
                 >
                   <td className="px-5 py-3.5">
-                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                    <div className="font-medium text-ink dark:text-slate-100">
                       {row.supplier}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    <div className="text-xs text-ink-secondary dark:text-slate-400">
                       {row.id}
                     </div>
                   </td>
-                  <td className="px-4 py-3.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                  <td className="px-4 py-3.5 font-mono text-xs text-ink-secondary dark:text-slate-300">
                     {row.invoiceNumber}
                   </td>
-                  <td className="px-4 py-3.5 text-slate-700 dark:text-slate-300">
+                  <td className="px-4 py-3.5 text-ink-secondary dark:text-slate-300">
                     {row.discrepancyType}
                   </td>
-                  <td className="px-4 py-3.5 text-right font-medium text-slate-900 tabular-nums dark:text-slate-100">
+                  <td className="px-4 py-3.5 text-right font-medium text-ink tabular-nums dark:text-slate-100">
                     {row.amount}
                   </td>
                   <td className="px-4 py-3.5">

@@ -6,7 +6,7 @@ export function BrandLogo({ collapsed = false }: BrandLogoProps) {
   return (
     <div className="flex items-center gap-2.5 overflow-hidden">
       <div
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs dark:bg-indigo-500"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-white shadow-xs dark:bg-indigo-500"
         aria-hidden="true"
       >
         <svg
@@ -26,10 +26,10 @@ export function BrandLogo({ collapsed = false }: BrandLogoProps) {
 
       {!collapsed && (
         <div className="flex min-w-0 flex-col leading-none">
-          <span className="truncate text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+          <span className="truncate text-sm font-semibold tracking-tight text-ink dark:text-slate-100">
             RootCause AI
           </span>
-          <span className="mt-0.5 truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="mt-0.5 truncate text-[11px] font-medium text-ink-secondary dark:text-slate-400">
             Financial Controls
           </span>
         </div>

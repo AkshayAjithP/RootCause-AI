@@ -10,6 +10,11 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+import type {
+  AuthenticatedUserSummary,
+  MembershipSummary,
+} from '../types/auth'
+
 export type NavSection = 'operations' | 'governance'
 
 export interface NavItem {
@@ -20,6 +25,19 @@ export interface NavItem {
   section: NavSection
   description: string
   plannedCapabilities: readonly string[]
+}
+
+export function isNavItemVisible(
+  item: NavItem,
+  user: AuthenticatedUserSummary | null,
+  activeMembership: MembershipSummary | null,
+): boolean {
+  if (item.id === 'administration') {
+    return Boolean(
+      user?.is_super_admin || activeMembership?.role === 'workspace_admin',
+    )
+  }
+  return Boolean(activeMembership)
 }
 
 export const NAV_SECTIONS: ReadonlyArray<{

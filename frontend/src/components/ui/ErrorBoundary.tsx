@@ -53,7 +53,7 @@ export class ErrorBoundary extends Component<
     return (
       <div
         role="alert"
-        className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+        className="flex min-h-screen items-center justify-center bg-cream px-4 py-12 text-ink dark:bg-slate-950 dark:text-slate-100"
       >
         <Card className="w-full max-w-md">
           <CardContent className="p-6 text-center">
@@ -61,16 +61,16 @@ export class ErrorBoundary extends Component<
               <AlertOctagon className="h-6 w-6" aria-hidden="true" />
             </div>
 
-            <h1 className="mt-4 text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="mt-4 text-lg font-semibold tracking-tight text-ink dark:text-slate-50">
               Something went wrong
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-ink-secondary dark:text-slate-400">
               RootCause AI encountered an unexpected interface error. You can
               try recovering the view or reloading the application.
             </p>
 
             {this.state.errorMessage && (
-              <p className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              <p className="mt-3 rounded-lg border border-sand bg-surface-alt px-3 py-2 font-mono text-xs text-ink-secondary dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
                 {this.state.errorMessage}
               </p>
             )}

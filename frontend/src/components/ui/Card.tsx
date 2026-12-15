@@ -7,7 +7,7 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 export function Card({ className = '', children, ...props }: CardProps) {
   return (
     <div
-      className={`rounded-xl border border-slate-200/90 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900/80 ${className}`.trim()}
+      className={`rounded-xl border border-sand bg-surface shadow-xs dark:border-slate-800 dark:bg-slate-900/80 ${className}`.trim()}
       {...props}
     >
       {children}
@@ -18,7 +18,7 @@ export function Card({ className = '', children, ...props }: CardProps) {
 export function CardHeader({ className = '', children, ...props }: CardProps) {
   return (
     <div
-      className={`border-b border-slate-100 px-5 py-4 dark:border-slate-800/80 ${className}`.trim()}
+      className={`border-b border-sand/80 px-5 py-4 dark:border-slate-800/80 ${className}`.trim()}
       {...props}
     >
       {children}
@@ -33,7 +33,7 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={`text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 ${className}`.trim()}
+      className={`text-sm font-semibold tracking-tight text-ink dark:text-slate-100 ${className}`.trim()}
       {...props}
     >
       {children}
@@ -48,7 +48,7 @@ export function CardDescription({
 }: HTMLAttributes<HTMLParagraphElement>) {
   return (
     <p
-      className={`mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400 ${className}`.trim()}
+      className={`mt-1 text-xs leading-relaxed text-ink-secondary dark:text-slate-400 ${className}`.trim()}
       {...props}
     >
       {children}

@@ -2,6 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --color-cream: #F3EEE3;
+  --color-surface: #FAF7F0;
+  --color-surface-alt: #EAE3D6;
+  --color-sand: #DED6C8;
+  --color-ink: #111111;
+  --color-ink-secondary: #625D55;
+  --color-ink-muted: #898176;
+  --color-accent: #D9541E;
+  --color-accent-hover: #B94316;
+}
+
 @layer base {
   html {
     font-family:
@@ -18,6 +30,6 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 transition-colors duration-150 dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-cream text-ink transition-colors duration-150 dark:bg-slate-950 dark:text-slate-100;
   }
 }

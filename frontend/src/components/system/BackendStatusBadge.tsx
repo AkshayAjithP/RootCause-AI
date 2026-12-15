@@ -12,7 +12,7 @@ const STATUS_BADGE_CONFIG: Record<
 > = {
   loading: {
     variant: 'neutral',
-    dotClass: 'bg-slate-400 animate-pulse',
+    dotClass: 'bg-ink-muted animate-pulse dark:bg-slate-400',
     label: 'API Checking',
   },
   ready: {
@@ -66,7 +66,7 @@ export function BackendStatusBadge() {
         <button
           type="button"
           onClick={refetch}
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-sand bg-surface text-ink-secondary transition-colors hover:bg-surface-alt hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 dark:focus-visible:ring-indigo-500"
           aria-label="Retry backend health check"
           title="Retry backend health check"
         >

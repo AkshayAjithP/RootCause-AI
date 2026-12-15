@@ -34,29 +34,29 @@ export function RecentInvestigationsCard({
         </div>
         <Link
           to="/investigations"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:text-indigo-400 dark:hover:text-indigo-300 dark:focus-visible:ring-indigo-500"
         >
           View all
           <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </CardHeader>
 
-      <CardContent className="divide-y divide-slate-100 p-0 dark:divide-slate-800/80">
+      <CardContent className="divide-y divide-sand/70 p-0 dark:divide-slate-800/80">
         {items.map((item) => (
           <div
             key={item.id}
-            className="flex flex-col gap-2.5 px-5 py-4 transition-colors hover:bg-slate-50/70 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-slate-800/30"
+            className="flex flex-col gap-2.5 px-5 py-4 transition-colors hover:bg-surface-alt/50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-slate-800/30"
           >
             <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs font-medium text-slate-400 dark:text-slate-500">
+                <span className="font-mono text-xs font-medium text-ink-muted dark:text-slate-500">
                   {item.id}
                 </span>
-                <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                <p className="truncate text-sm font-medium text-ink dark:text-slate-100">
                   {item.title}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary dark:text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   {item.assignedAnalyst}

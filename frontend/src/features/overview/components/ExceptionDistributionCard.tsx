@@ -69,7 +69,7 @@ export function ExceptionDistributionCard({
                 r={RADIUS}
                 fill="transparent"
                 strokeWidth="16"
-                className="stroke-slate-100 dark:stroke-slate-800"
+                className="stroke-surface-alt dark:stroke-slate-800"
               />
               {segments.map((segment) => (
                 <circle
@@ -88,10 +88,10 @@ export function ExceptionDistributionCard({
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums dark:text-slate-50">
+              <span className="text-2xl font-semibold tracking-tight text-ink tabular-nums dark:text-slate-50">
                 {totalCount}
               </span>
-              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-medium text-ink-secondary dark:text-slate-400">
                 Open Total
               </span>
             </div>
@@ -107,15 +107,15 @@ export function ExceptionDistributionCard({
                       className={`h-2 w-2 rounded-full ${item.dotClass}`}
                       aria-hidden="true"
                     />
-                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                    <span className="font-medium text-ink dark:text-slate-200">
                       {item.type}
                     </span>
                   </div>
-                  <span className="text-slate-500 tabular-nums dark:text-slate-400">
+                  <span className="text-ink-secondary tabular-nums dark:text-slate-400">
                     {item.count} ({item.percentage}%)
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-alt dark:bg-slate-800">
                   <div
                     className={`h-full rounded-full ${item.barClass}`}
                     style={{ width: `${item.percentage}%` }}
