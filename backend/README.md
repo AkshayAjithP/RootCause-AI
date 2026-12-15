@@ -209,6 +209,16 @@ alembic downgrade -1
 alembic upgrade head --sql
 ```
 
+## Authentication, Workspaces & Administration APIs
+
+- **Authentication (`/api/v1/auth/*`)**:
+  - `POST /login`, `POST /refresh`, `POST /logout`, `POST /logout-all`, `POST /change-password`, `GET /me`, `POST /forgot-password`, `POST /reset-password`.
+  - Uses Argon2id password hashing, short-lived Bearer JWT access tokens, rotating `HttpOnly` refresh cookies (`path=/api/v1/auth`), refresh-token reuse detection, and `X-Requested-With: RootCauseUI` + `CORS_ORIGINS` verification on cookie-auth endpoints.
+- **Workspaces & RBAC (`/api/v1/workspaces/*`)**:
+  - Enforces `X-Workspace-ID` isolation and active membership checks (`workspace_admin`, `analyst`, `reviewer`), last-admin protection on role changes/removals, invitation lifecycle (`create`, `resend`, `accept`, `revoke`), and workspace-scoped audit logs (`GET /{workspace_id}/audit-logs`).
+- **Platform Super Admin (`/api/v1/admin/*`)**:
+  - Restricted to `is_super_admin=True`: paginated user/workspace management, one-time temporary password provisioning, user/workspace status toggles (with self-deactivation protection), and platform-level audit logs (`workspace_id IS NULL`). Super Admins have no implicit workspace access.
+
 ## Linting & Testing
 
 ```bash

@@ -54,4 +54,10 @@ All environment-specific configuration and secrets are kept outside source code:
 
 ## Status
 
-**Milestone 01 (WP-01 – WP-07)**: Repository architecture, React/TypeScript frontend, FastAPI backend, PostgreSQL/Alembic foundation, frontend/backend integration, environment/Docker/Cloud Run configuration, and automated Testing & GitHub Actions CI pipeline (`.github/workflows/ci.yml`) are implemented. See [Testing Guide](tests/README.md) for local and CI verification commands.
+- **Milestone 01 (WP-01 – WP-08)**: Repository architecture, React/TypeScript frontend, FastAPI backend, PostgreSQL/Alembic foundation, frontend/backend integration, environment/Docker/Cloud Run configuration, automated Testing & GitHub Actions CI pipeline (`.github/workflows/ci.yml`), and staging deployment setup.
+- **Milestone 02 (WP-01 – WP-06)**: Multi-tenant authentication & workspace management:
+  - **Authentication & Sessions**: Argon2id password hashing, short-lived JWT access tokens (in-memory on frontend), rotating `HttpOnly` refresh cookies with reuse detection, CSRF (`X-Requested-With: RootCauseUI` + `Origin`) validation, mandatory first-login password change, and forgot/reset password flows.
+  - **Workspaces, RBAC & Isolation**: Workspace-scoped `X-Workspace-ID` isolation, `workspace_admin` / `analyst` / `reviewer` roles, invitation lifecycle, last-admin protection, and Platform Super Admin isolation (no implicit workspace access).
+  - **Administration UI & Design System**: Platform Super Admin console (users, workspaces, platform audit logs), Workspace Admin console (members, invitations, workspace settings, workspace audit logs), and Cream/Ink/Burnt Orange light theme alongside the existing dark theme.
+
+See [Testing Guide](tests/README.md) for local and CI verification commands.

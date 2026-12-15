@@ -8,6 +8,7 @@ import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage'
 import { LoginPage } from '../pages/auth/LoginPage'
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage'
+import { AdministrationPage } from '../pages/AdministrationPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { OverviewPage } from '../pages/OverviewPage'
 
@@ -41,6 +42,8 @@ export function AppRouter() {
             const page =
               item.id === 'overview' ? (
                 <OverviewPage />
+              ) : item.id === 'administration' ? (
+                <AdministrationPage />
               ) : (
                 <ModulePlaceholderPage item={item} />
               )

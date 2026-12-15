@@ -62,7 +62,17 @@ npm test
 
 - `npm run lint` runs ESLint (`eslint.config.js`) across TypeScript and React Hooks rules.
 - `npm run typecheck` runs `tsc -b --noEmit` with strict TypeScript checking enabled.
-- `npm test` runs Vitest (`vitest.config.ts` with `jsdom` + Testing Library) covering `apiClient`, `env`, health API integration, and application shell components.
+- `npm test` runs Vitest (`jsdom` + Testing Library) covering `apiClient`, `env`, health API integration, application shell components, authentication/workspace switching, and administration UI/multi-tenant isolation.
+
+## Authentication, Workspaces & Administration UI
+
+- **Authentication & Session Handling (`src/app/AuthContext.tsx`, `src/lib/authApi.ts`)**: Access tokens are stored **only in memory**; session restoration uses `POST /api/v1/auth/refresh` (`credentials: 'include'` + `X-Requested-With: RootCauseUI`) with StrictMode-safe single-flight deduplication and abort coordination on newer logins/logouts.
+- **Protected Routes & Role-Aware Navigation (`src/components/auth/ProtectedRoute.tsx`, `src/config/navigation.ts`)**: Enforces unauthenticated redirects (open-redirect safe), mandatory first-login password change (`/change-password`), active workspace membership requirements, and role-gated `/administration` access.
+- **Workspace Switching (`src/components/layout/WorkspaceSwitcher.tsx`)**: Validates persisted `rootcause_active_workspace_id` against active memberships, updates `X-Workspace-ID` immediately, and aborts 401 retries (`WORKSPACE_CHANGED`) if the active workspace changes mid-refresh.
+- **Administration Console (`src/pages/AdministrationPage.tsx`, `src/features/admin/`)**:
+  - **Platform Super Admin**: Manage users (one-time temporary password display), workspaces (create/suspend/reactivate), and platform audit logs (`skipWorkspace: true`).
+  - **Workspace Admin**: Manage active workspace settings, members/roles (with last-admin conflict handling), invitations (create/resend/revoke), and workspace-scoped audit logs.
+- **Theme System (`src/styles/index.css`, `src/app/ThemeContext.tsx`)**: Defines reusable Tailwind `@theme` tokens for the Cream (`#F3EEE3`), Ink (`#111111`), and Burnt Orange (`#D9541E`) light theme while preserving the dark theme.
 
 ### Production Build & Preview
 
