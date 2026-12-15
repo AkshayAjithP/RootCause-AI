@@ -50,6 +50,11 @@ class Settings(BaseSettings):
 
     # Security & Cookies
     JWT_SECRET_KEY: SecretStr | None = None
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=15, ge=1, le=1440)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7, ge=1, le=90)
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=120)
+    REFRESH_COOKIE_NAME: str = Field(default="rootcause_refresh_token", min_length=1)
+    REFRESH_COOKIE_PATH: str = "/api/v1/auth"
     COOKIE_SECURE: bool | None = None
     COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 

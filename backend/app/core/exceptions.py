@@ -105,6 +105,24 @@ class DatabaseUnavailableException(AppException):
         )
 
 
+class UnauthorizedException(AppException):
+    """Raised when authentication credentials or tokens are missing, invalid, or expired."""
+
+    def __init__(
+        self,
+        message: str = "Authentication credentials are invalid or expired.",
+        *,
+        code: str = "UNAUTHORIZED",
+        details: list[ErrorDetail] | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code=code,
+            details=details,
+        )
+
+
 def _get_correlation_id(request: Request) -> str:
     state_id = getattr(request.state, "correlation_id", None)
     if isinstance(state_id, str) and state_id:
