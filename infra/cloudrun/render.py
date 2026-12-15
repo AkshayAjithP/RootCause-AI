@@ -35,6 +35,8 @@ def _validate_inputs(placeholders: set[str], values: dict[str, str]) -> None:
         raise ValueError("COOKIE_SAMESITE must be 'none', 'lax', or 'strict'.")
     if "FRONTEND_ORIGIN" in placeholders and not values["FRONTEND_ORIGIN"].startswith("https://"):
         raise ValueError("FRONTEND_ORIGIN must start with 'https://' in staging/production.")
+    if "BACKEND_ORIGIN" in placeholders and not values["BACKEND_ORIGIN"].startswith("https://"):
+        raise ValueError("BACKEND_ORIGIN must start with 'https://' in staging/production.")
 
 
 def _validate_rendered_yaml(rendered: str) -> None:

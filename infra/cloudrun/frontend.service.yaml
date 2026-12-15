@@ -18,6 +18,9 @@ spec:
         - image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/rootcause-ai/frontend:${TAG}
           ports:
             - containerPort: 8080
+          env:
+            - name: BACKEND_ORIGIN
+              value: "${BACKEND_ORIGIN}"
           startupProbe:
             httpGet:
               path: /healthz

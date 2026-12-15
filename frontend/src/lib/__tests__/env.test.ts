@@ -36,6 +36,14 @@ describe('Frontend environment configuration (parseFrontendEnv)', () => {
     expect(parsed.appEnv).toBe('production')
   })
 
+  it('supports same-origin root VITE_API_BASE_URL="/"', () => {
+    const parsed = parseFrontendEnv({
+      VITE_APP_ENV: 'staging',
+      VITE_API_BASE_URL: '/',
+    })
+    expect(parsed.apiBaseUrl).toBe('')
+  })
+
   it('rejects invalid VITE_API_BASE_URL values and protocols', () => {
     expect(() =>
       parseFrontendEnv({ VITE_API_BASE_URL: 'not-a-url' }),

@@ -37,7 +37,11 @@ function parseAppEnv(rawEnv: string | undefined): FrontendAppEnv {
 }
 
 function normalizeBaseUrl(rawUrl: string | undefined): string {
-  const candidate = (rawUrl ?? '').trim() || DEFAULT_API_BASE_URL
+  const trimmed = (rawUrl ?? '').trim()
+  if (trimmed === '/') {
+    return ''
+  }
+  const candidate = trimmed || DEFAULT_API_BASE_URL
   let parsed: URL
   try {
     parsed = new URL(candidate)
