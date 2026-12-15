@@ -27,6 +27,14 @@ OPENAPI_TAGS = [
         "name": "Authentication",
         "description": "Session authentication, token rotation, and password management.",
     },
+    {
+        "name": "Workspaces",
+        "description": "Workspace isolation, memberships, and invitations.",
+    },
+    {
+        "name": "Platform Administration",
+        "description": "Super Admin user, workspace lifecycle, and platform audit endpoints.",
+    },
 ]
 
 
