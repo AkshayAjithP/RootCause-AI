@@ -23,6 +23,10 @@ OPENAPI_TAGS = [
         "name": "Health",
         "description": "Liveness (`GET /health`) and readiness (`GET /ready`) probes.",
     },
+    {
+        "name": "Authentication",
+        "description": "Session authentication, token rotation, and password management.",
+    },
 ]
 
 

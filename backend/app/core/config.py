@@ -58,6 +58,13 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool | None = None
     COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
+    # In-memory Rate Limiting (per-process; see app/core/rate_limit.py)
+    RATE_LIMIT_ENABLED: bool = True
+    LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=1, le=1000)
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+    FORGOT_PASSWORD_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=1000)
+    FORGOT_PASSWORD_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
+
     @property
     def cookie_secure(self) -> bool:
         """Resolve effective Secure flag for cookies."""

@@ -114,7 +114,7 @@ class AuthService:
                 ip_address=ip_address,
             )
             db.commit()
-            raise UnauthorizedException("User account is inactive.")
+            raise UnauthorizedException("Invalid username, email, or password.")
 
         now = _utc_now()
         if updated_hash is not None:

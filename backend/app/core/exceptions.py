@@ -123,6 +123,42 @@ class UnauthorizedException(AppException):
         )
 
 
+class ForbiddenException(AppException):
+    """Raised when an authenticated principal lacks permission for an action."""
+
+    def __init__(
+        self,
+        message: str = "You do not have permission to perform this action.",
+        *,
+        code: str = "FORBIDDEN",
+        details: list[ErrorDetail] | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_403_FORBIDDEN,
+            code=code,
+            details=details,
+        )
+
+
+class RateLimitException(AppException):
+    """Raised when a client exceeds the configured request rate limit."""
+
+    def __init__(
+        self,
+        message: str = "Too many requests. Please try again later.",
+        *,
+        code: str = "RATE_LIMIT_EXCEEDED",
+        details: list[ErrorDetail] | None = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code=code,
+            details=details,
+        )
+
+
 def _get_correlation_id(request: Request) -> str:
     state_id = getattr(request.state, "correlation_id", None)
     if isinstance(state_id, str) and state_id:
