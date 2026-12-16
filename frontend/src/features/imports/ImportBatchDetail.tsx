@@ -8,6 +8,7 @@ import { LoadingState } from '../../components/ui/LoadingState'
 import { ApiClientError } from '../../lib/apiClient'
 import { importsApi } from '../../lib/importsApi'
 import type { ImportBatchDetail } from '../../types/imports'
+import { ImportValidationPanel } from './ImportValidationPanel'
 import {
   formatDocumentType,
   formatFileSize,
@@ -151,12 +152,25 @@ export function ImportBatchDetailView({
             <dt className="text-xs text-ink-muted dark:text-slate-400">Row Counts</dt>
             <dd className="mt-0.5 font-medium text-ink dark:text-slate-100">
               {batch.total_rows > 0
-                ? `${batch.persisted_rows} persisted / ${batch.total_rows} total`
-                : 'Awaiting parsing (WP-03)'}
+                ? `${batch.valid_rows} valid / ${batch.invalid_rows} invalid / ${batch.total_rows} total`
+                : 'Awaiting validation'}
             </dd>
           </div>
         </dl>
       </Card>
+
+      <ImportValidationPanel
+        workspaceId={workspaceId}
+        batch={batch}
+        canValidate={canEditMapping}
+        onBatchUpdated={(updated) =>
+          setState({
+            loadedKey: requestKey,
+            batch: updated,
+            errorMessage: null,
+          })
+        }
+      />
 
       <Card className="space-y-3">
         <h3 className="text-sm font-semibold text-ink dark:text-slate-100">

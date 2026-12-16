@@ -255,3 +255,54 @@ export interface NormalizedFilePreview {
   mapped_fields: string[]
   rows: NormalizedRowPreview[]
 }
+
+export type ImportRecordStatus =
+  | 'pending'
+  | 'valid'
+  | 'invalid'
+  | 'persisted'
+  | 'duplicate_skipped'
+  | 'conflict_pending'
+  | 'superseded'
+
+export type ValidationSeverity = 'error' | 'warning'
+
+export interface ValidationIssueItem {
+  id: string
+  import_batch_id: string
+  import_record_id: string | null
+  severity: ValidationSeverity
+  issue_code: string
+  field_name: string | null
+  message: string
+  raw_value: string | null
+  created_at: string
+}
+
+export interface ImportRecordItem {
+  id: string
+  import_batch_id: string
+  import_file_id: string
+  row_number: number
+  row_hash: string
+  status: ImportRecordStatus
+  conflict_reason: string | null
+  raw_payload: Record<string, string | null>
+  normalized_payload: Record<string, unknown> | null
+  validation_issues: ValidationIssueItem[]
+  created_at: string
+}
+
+export interface PaginatedImportRecordsResponse {
+  items: ImportRecordItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface PaginatedValidationIssuesResponse {
+  items: ValidationIssueItem[]
+  total: number
+  limit: number
+  offset: number
+}

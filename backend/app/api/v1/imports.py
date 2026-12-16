@@ -14,7 +14,12 @@ from app.api.deps import (
 )
 from app.core.rate_limit import get_client_ip
 from app.db.session import get_db
-from app.models.financial_enums import FinancialDocumentType, ImportBatchStatus
+from app.models.financial_enums import (
+    FinancialDocumentType,
+    ImportBatchStatus,
+    ImportRecordStatus,
+    ValidationSeverity,
+)
 from app.models.membership import WorkspaceRole
 from app.schemas.error import ErrorResponse
 from app.schemas.imports import (
@@ -35,9 +40,15 @@ from app.schemas.normalization import (
     NormalizedFilePreviewResponse,
     NormalizePreviewRequest,
 )
+from app.schemas.validation import (
+    PaginatedImportRecordsResponse,
+    PaginatedValidationIssuesResponse,
+    ValidateBatchRequest,
+)
 from app.services.import_service import ImportService
 from app.services.mapping_service import MappingService
 from app.services.normalization_service import NormalizationService
+from app.services.validation_service import ValidationService
 
 router = APIRouter(prefix="/imports", tags=["Data Imports"])
 
@@ -127,6 +138,87 @@ def get_import_batch_detail(
         db,
         workspace_id=ctx.workspace.id,
         batch_id=batch_id,
+    )
+
+
+@router.post(
+    "/batches/{batch_id}/validate",
+    response_model=ImportBatchDetailResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Validate all mapped files in an import batch",
+)
+def validate_import_batch(
+    request: Request,
+    batch_id: uuid.UUID,
+    payload: ValidateBatchRequest | None = None,
+    ctx: WorkspaceContext = Depends(
+        require_workspace_roles(WorkspaceRole.WORKSPACE_ADMIN, WorkspaceRole.ANALYST)
+    ),
+    db: Session = Depends(get_db),
+) -> ImportBatchDetailResponse:
+    """Run synchronous chunked validation and persist ImportRecord/ValidationIssue rows."""
+    opts = payload or ValidateBatchRequest()
+    return ValidationService().validate_batch(
+        db,
+        workspace_id=ctx.workspace.id,
+        batch_id=batch_id,
+        actor=ctx.user,
+        date_format=opts.date_format,
+        decimal_format=opts.decimal_format,
+        correlation_id=_correlation_id(request),
+        ip_address=get_client_ip(request),
+    )
+
+
+@router.get(
+    "/batches/{batch_id}/records",
+    response_model=PaginatedImportRecordsResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="List validated ImportRecord rows for a batch",
+)
+def list_import_batch_records(
+    batch_id: uuid.UUID,
+    record_status: ImportRecordStatus | None = Query(default=None, alias="status"),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    ctx: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> PaginatedImportRecordsResponse:
+    """List workspace-scoped ImportRecord rows and their validation issues."""
+    return ValidationService().list_batch_records(
+        db,
+        workspace_id=ctx.workspace.id,
+        batch_id=batch_id,
+        status=record_status,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/batches/{batch_id}/issues",
+    response_model=PaginatedValidationIssuesResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="List ValidationIssue rows for a batch",
+)
+def list_import_batch_issues(
+    batch_id: uuid.UUID,
+    severity: ValidationSeverity | None = Query(default=None),
+    issue_code: str | None = Query(default=None, max_length=64),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    ctx: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> PaginatedValidationIssuesResponse:
+    """List workspace-scoped ValidationIssue entries for a batch."""
+    return ValidationService().list_batch_issues(
+        db,
+        workspace_id=ctx.workspace.id,
+        batch_id=batch_id,
+        severity=severity,
+        issue_code=issue_code,
+        limit=limit,
+        offset=offset,
     )
 
 

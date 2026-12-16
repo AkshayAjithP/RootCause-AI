@@ -4,12 +4,16 @@ import type {
   ImportBatchDetail,
   ImportBatchStatus,
   ImportBatchUploadResponse,
+  ImportRecordStatus,
   NormalizedFilePreview,
   PaginatedImportBatchesResponse,
+  PaginatedImportRecordsResponse,
   PaginatedMappingTemplatesResponse,
+  PaginatedValidationIssuesResponse,
   ParsedFilePreview,
   SavedFileMapping,
   SaveFileMappingPayload,
+  ValidationSeverity,
 } from '../types/imports'
 import { apiClient } from './apiClient'
 
@@ -140,6 +144,83 @@ export const importsApi = {
     const response = await apiClient.post<NormalizedFilePreview>(
       `/api/v1/imports/files/${encodeURIComponent(fileId)}/normalize-preview`,
       params,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async validateBatch(
+    batchId: string,
+    params: {
+      date_format?: string | null
+      decimal_format?: DecimalFormatHint
+    } = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<ImportBatchDetail> {
+    const response = await apiClient.post<ImportBatchDetail>(
+      `/api/v1/imports/batches/${encodeURIComponent(batchId)}/validate`,
+      params,
+      {
+        timeoutMs: IMPORT_UPLOAD_TIMEOUT_MS,
+        signal: options.signal,
+      },
+    )
+    return response.data
+  },
+
+  async listBatchRecords(
+    batchId: string,
+    params: {
+      status?: ImportRecordStatus | ''
+      limit?: number
+      offset?: number
+    } = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<PaginatedImportRecordsResponse> {
+    const query = new URLSearchParams()
+    if (params.status) {
+      query.set('status', params.status)
+    }
+    if (params.limit !== undefined) {
+      query.set('limit', String(params.limit))
+    }
+    if (params.offset !== undefined) {
+      query.set('offset', String(params.offset))
+    }
+    const qs = query.toString()
+    const response = await apiClient.get<PaginatedImportRecordsResponse>(
+      `/api/v1/imports/batches/${encodeURIComponent(batchId)}/records${qs ? `?${qs}` : ''}`,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async listBatchIssues(
+    batchId: string,
+    params: {
+      severity?: ValidationSeverity | ''
+      issue_code?: string
+      limit?: number
+      offset?: number
+    } = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<PaginatedValidationIssuesResponse> {
+    const query = new URLSearchParams()
+    if (params.severity) {
+      query.set('severity', params.severity)
+    }
+    if (params.issue_code) {
+      query.set('issue_code', params.issue_code)
+    }
+    if (params.limit !== undefined) {
+      query.set('limit', String(params.limit))
+    }
+    if (params.offset !== undefined) {
+      query.set('offset', String(params.offset))
+    }
+    const qs = query.toString()
+    const response = await apiClient.get<PaginatedValidationIssuesResponse>(
+      `/api/v1/imports/batches/${encodeURIComponent(batchId)}/issues${qs ? `?${qs}` : ''}`,
       { signal: options.signal },
     )
     return response.data
