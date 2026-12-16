@@ -66,6 +66,23 @@ class Settings(BaseSettings):
     FORGOT_PASSWORD_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=5, ge=1, le=1000)
     FORGOT_PASSWORD_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=1, le=3600)
 
+    # Private File Storage & Financial Import Uploads
+    STORAGE_PROVIDER: Literal["local", "gcs"] = "local"
+    LOCAL_STORAGE_ROOT: str = "./var/uploads"
+    GCS_BUCKET_NAME: str | None = None
+    GCS_KEY_PREFIX: str = ""
+    MAX_UPLOAD_FILE_SIZE_BYTES: int = Field(
+        default=20 * 1024 * 1024,
+        ge=1024,
+        le=50 * 1024 * 1024,
+    )
+    MAX_UPLOAD_BATCH_SIZE_BYTES: int = Field(
+        default=50 * 1024 * 1024,
+        ge=1024,
+        le=100 * 1024 * 1024,
+    )
+    MAX_UPLOAD_FILES_PER_BATCH: int = Field(default=10, ge=1, le=25)
+
     @property
     def cookie_secure(self) -> bool:
         """Resolve effective Secure flag for cookies."""
@@ -173,8 +190,32 @@ class Settings(BaseSettings):
             )
         return stripped
 
+    @field_validator("GCS_BUCKET_NAME")
+    @classmethod
+    def validate_gcs_bucket_name(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = value.strip()
+        return stripped or None
+
+    @field_validator("LOCAL_STORAGE_ROOT")
+    @classmethod
+    def validate_local_storage_root(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("LOCAL_STORAGE_ROOT must not be empty")
+        return stripped
+
     @model_validator(mode="after")
     def validate_environment_rules(self) -> "Settings":
+        if self.MAX_UPLOAD_BATCH_SIZE_BYTES < self.MAX_UPLOAD_FILE_SIZE_BYTES:
+            raise ValueError(
+                "MAX_UPLOAD_BATCH_SIZE_BYTES must be >= MAX_UPLOAD_FILE_SIZE_BYTES"
+            )
+        if self.STORAGE_PROVIDER == "gcs" and not self.GCS_BUCKET_NAME:
+            raise ValueError(
+                "GCS_BUCKET_NAME is required when STORAGE_PROVIDER is 'gcs'"
+            )
         if self.COOKIE_SAMESITE == "none" and not self.cookie_secure:
             raise ValueError(
                 "COOKIE_SECURE must be True when COOKIE_SAMESITE is 'none'"

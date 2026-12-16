@@ -9,6 +9,7 @@ import { LoginPage } from '../pages/auth/LoginPage'
 import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage'
 import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage'
 import { AdministrationPage } from '../pages/AdministrationPage'
+import { DataImportsPage } from '../pages/DataImportsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { OverviewPage } from '../pages/OverviewPage'
 
@@ -42,6 +43,8 @@ export function AppRouter() {
             const page =
               item.id === 'overview' ? (
                 <OverviewPage />
+              ) : item.id === 'data-imports' ? (
+                <DataImportsPage />
               ) : item.id === 'administration' ? (
                 <AdministrationPage />
               ) : (
@@ -59,6 +62,14 @@ export function AppRouter() {
 
             return <Route key={item.id} path={item.path} element={guardedPage} />
           })}
+          <Route
+            path="/data-imports/:batchId"
+            element={
+              <ProtectedRoute requireWorkspaceMembership>
+                <DataImportsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

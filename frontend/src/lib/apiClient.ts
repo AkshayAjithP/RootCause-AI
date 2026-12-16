@@ -167,8 +167,10 @@ async function executeRequest<T>(
     }
   }
 
-  let serializedBody: string | undefined
-  if (body !== undefined) {
+  let serializedBody: BodyInit | undefined
+  if (body instanceof FormData) {
+    serializedBody = body
+  } else if (body !== undefined) {
     requestHeaders['Content-Type'] = 'application/json'
     serializedBody = JSON.stringify(body)
   }

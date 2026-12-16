@@ -35,6 +35,10 @@ OPENAPI_TAGS = [
         "name": "Platform Administration",
         "description": "Super Admin user, workspace lifecycle, and platform audit endpoints.",
     },
+    {
+        "name": "Data Imports",
+        "description": "Workspace-scoped financial file uploads and import batch history.",
+    },
 ]
 
 
