@@ -4,6 +4,10 @@ import type {
   ImportBatchStatus,
   ImportBatchUploadResponse,
   PaginatedImportBatchesResponse,
+  PaginatedMappingTemplatesResponse,
+  ParsedFilePreview,
+  SavedFileMapping,
+  SaveFileMappingPayload,
 } from '../types/imports'
 import { apiClient } from './apiClient'
 
@@ -76,6 +80,48 @@ export const importsApi = {
   ): Promise<ImportBatchDetail> {
     const response = await apiClient.get<ImportBatchDetail>(
       `/api/v1/imports/batches/${encodeURIComponent(batchId)}`,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async parseFile(
+    fileId: string,
+    params: {
+      worksheet_name?: string | null
+      header_row_number?: number | null
+      delimiter?: ',' | ';' | '\t' | null
+    } = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<ParsedFilePreview> {
+    const response = await apiClient.post<ParsedFilePreview>(
+      `/api/v1/imports/files/${encodeURIComponent(fileId)}/parse`,
+      params,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async saveFileMapping(
+    fileId: string,
+    payload: SaveFileMappingPayload,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<SavedFileMapping> {
+    const response = await apiClient.put<SavedFileMapping>(
+      `/api/v1/imports/files/${encodeURIComponent(fileId)}/mapping`,
+      payload,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async listMappingTemplates(
+    documentType?: FinancialDocumentType,
+    options: { signal?: AbortSignal } = {},
+  ): Promise<PaginatedMappingTemplatesResponse> {
+    const qs = documentType ? `?document_type=${encodeURIComponent(documentType)}` : ''
+    const response = await apiClient.get<PaginatedMappingTemplatesResponse>(
+      `/api/v1/imports/mappings${qs}`,
       { signal: options.signal },
     )
     return response.data

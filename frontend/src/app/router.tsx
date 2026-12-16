@@ -70,6 +70,14 @@ export function AppRouter() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/data-imports/:batchId/files/:fileId"
+            element={
+              <ProtectedRoute requireWorkspaceMembership>
+                <DataImportsPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

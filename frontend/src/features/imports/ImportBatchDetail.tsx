@@ -18,15 +18,19 @@ import {
 interface ImportBatchDetailProps {
   workspaceId: string
   batchId: string
+  canEditMapping: boolean
   onBack: () => void
   onSelectBatch: (batchId: string) => void
+  onConfigureFileMapping: (fileId: string) => void
 }
 
 export function ImportBatchDetailView({
   workspaceId,
   batchId,
+  canEditMapping,
   onBack,
   onSelectBatch,
+  onConfigureFileMapping,
 }: ImportBatchDetailProps) {
   const [state, setState] = useState<{
     loadedKey: string | null
@@ -161,7 +165,7 @@ export function ImportBatchDetailView({
         <ul className="divide-y divide-sand dark:divide-slate-800">
           {batch.files.map((file) => (
             <li key={file.id} className="space-y-2 py-3">
-              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                   <FileSpreadsheet
                     className="h-4 w-4 text-accent dark:text-indigo-400"
@@ -170,10 +174,23 @@ export function ImportBatchDetailView({
                   <span className="font-medium text-ink dark:text-slate-100">
                     {file.original_filename}
                   </span>
+                  <Badge variant={file.column_mapping_id ? 'success' : 'neutral'}>
+                    {file.column_mapping_id ? 'Mapped' : 'Unmapped'}
+                  </Badge>
                 </div>
-                <span className="text-xs text-ink-secondary dark:text-slate-400">
-                  {formatFileSize(file.file_size_bytes)} · {file.content_type}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-ink-secondary dark:text-slate-400">
+                    {formatFileSize(file.file_size_bytes)} · {file.content_type}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onConfigureFileMapping(file.id)}
+                  >
+                    {canEditMapping ? 'Configure & Map' : 'View Mapping'}
+                  </Button>
+                </div>
               </div>
 
               <div className="text-xs text-ink-muted dark:text-slate-400">

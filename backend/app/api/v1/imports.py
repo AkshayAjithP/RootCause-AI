@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -22,7 +22,17 @@ from app.schemas.imports import (
     ImportBatchUploadResponse,
     PaginatedImportBatchesResponse,
 )
+from app.schemas.mappings import (
+    FileParseRequest,
+    MappingTemplateSummaryResponse,
+    PaginatedMappingTemplatesResponse,
+    ParsedFilePreviewResponse,
+    SavedFileMappingResponse,
+    SaveFileMappingRequest,
+    UpdateMappingTemplateRequest,
+)
 from app.services.import_service import ImportService
+from app.services.mapping_service import MappingService
 
 router = APIRouter(prefix="/imports", tags=["Data Imports"])
 
@@ -113,3 +123,130 @@ def get_import_batch_detail(
         workspace_id=ctx.workspace.id,
         batch_id=batch_id,
     )
+
+
+@router.post(
+    "/files/{file_id}/parse",
+    response_model=ParsedFilePreviewResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Parse an uploaded file and return preview + deterministic mapping suggestions",
+)
+def parse_import_file(
+    file_id: uuid.UUID,
+    payload: FileParseRequest | None = None,
+    ctx: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> ParsedFilePreviewResponse:
+    """Parse stored CSV/XLSX bytes for preview, header selection, and mapping review."""
+    opts = payload or FileParseRequest()
+    return MappingService().parse_file_for_preview(
+        db,
+        workspace_id=ctx.workspace.id,
+        file_id=file_id,
+        worksheet_name=opts.worksheet_name,
+        header_row_number=opts.header_row_number,
+        delimiter=opts.delimiter,
+    )
+
+
+@router.put(
+    "/files/{file_id}/mapping",
+    response_model=SavedFileMappingResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Save column mapping for a file and optionally create a reusable template",
+)
+def save_import_file_mapping(
+    request: Request,
+    file_id: uuid.UUID,
+    payload: SaveFileMappingRequest,
+    ctx: WorkspaceContext = Depends(
+        require_workspace_roles(WorkspaceRole.WORKSPACE_ADMIN, WorkspaceRole.ANALYST)
+    ),
+    db: Session = Depends(get_db),
+) -> SavedFileMappingResponse:
+    """Confirm and persist file-specific mapping or reusable workspace template."""
+    return MappingService().save_file_mapping(
+        db,
+        workspace_id=ctx.workspace.id,
+        file_id=file_id,
+        actor=ctx.user,
+        payload=payload,
+        correlation_id=_correlation_id(request),
+        ip_address=get_client_ip(request),
+    )
+
+
+@router.get(
+    "/mappings",
+    response_model=PaginatedMappingTemplatesResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="List reusable mapping templates for the active workspace",
+)
+def list_mapping_templates(
+    document_type: FinancialDocumentType | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    ctx: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> PaginatedMappingTemplatesResponse:
+    """List workspace-scoped reusable column mapping templates."""
+    return MappingService().list_templates(
+        db,
+        workspace_id=ctx.workspace.id,
+        document_type=document_type,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.patch(
+    "/mappings/{mapping_id}",
+    response_model=MappingTemplateSummaryResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Update a reusable mapping template",
+)
+def update_mapping_template(
+    request: Request,
+    mapping_id: uuid.UUID,
+    payload: UpdateMappingTemplateRequest,
+    ctx: WorkspaceContext = Depends(
+        require_workspace_roles(WorkspaceRole.WORKSPACE_ADMIN, WorkspaceRole.ANALYST)
+    ),
+    db: Session = Depends(get_db),
+) -> MappingTemplateSummaryResponse:
+    """Update a workspace-scoped reusable column mapping template."""
+    return MappingService().update_template(
+        db,
+        workspace_id=ctx.workspace.id,
+        mapping_id=mapping_id,
+        actor=ctx.user,
+        payload=payload,
+        correlation_id=_correlation_id(request),
+        ip_address=get_client_ip(request),
+    )
+
+
+@router.delete(
+    "/mappings/{mapping_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Delete an unused reusable mapping template",
+)
+def delete_mapping_template(
+    request: Request,
+    mapping_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(
+        require_workspace_roles(WorkspaceRole.WORKSPACE_ADMIN, WorkspaceRole.ANALYST)
+    ),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete an unreferenced reusable template in the active workspace."""
+    MappingService().delete_template(
+        db,
+        workspace_id=ctx.workspace.id,
+        mapping_id=mapping_id,
+        actor=ctx.user,
+        correlation_id=_correlation_id(request),
+        ip_address=get_client_ip(request),
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

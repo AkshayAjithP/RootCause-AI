@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { FileUp } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { ImportBatchDetailView } from '../features/imports/ImportBatchDetail'
 import { ImportBatchHistory } from '../features/imports/ImportBatchHistory'
+import { ImportFileMappingWorkspace } from '../features/imports/ImportFileMappingWorkspace'
 import { ImportUploadPanel } from '../features/imports/ImportUploadPanel'
 import { useAuth } from '../hooks/useAuth'
 
@@ -13,22 +14,16 @@ function WorkspaceDataImportsContent({
   workspaceId,
   canUpload,
   batchId,
+  fileId,
 }: {
   workspaceId: string
   canUpload: boolean
   batchId?: string
+  fileId?: string
 }) {
   const navigate = useNavigate()
   const [showUploadPanel, setShowUploadPanel] = useState(false)
   const [refreshToken, setRefreshToken] = useState(0)
-
-  useEffect(() => {
-    if (batchId) {
-      navigate('/data-imports', { replace: true })
-    }
-    // Navigate back to workspace root when switching workspaces
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId])
 
   return (
     <PageShell
@@ -54,12 +49,24 @@ function WorkspaceDataImportsContent({
         </div>
       }
     >
-      {batchId ? (
+      {batchId && fileId ? (
+        <ImportFileMappingWorkspace
+          workspaceId={workspaceId}
+          batchId={batchId}
+          fileId={fileId}
+          canEditMapping={canUpload}
+          onBackToBatch={() => navigate(`/data-imports/${batchId}`)}
+        />
+      ) : batchId ? (
         <ImportBatchDetailView
           workspaceId={workspaceId}
           batchId={batchId}
+          canEditMapping={canUpload}
           onBack={() => navigate('/data-imports')}
           onSelectBatch={(nextId) => navigate(`/data-imports/${nextId}`)}
+          onConfigureFileMapping={(nextFileId) =>
+            navigate(`/data-imports/${batchId}/files/${nextFileId}`)
+          }
         />
       ) : (
         <div className="space-y-6">
@@ -81,8 +88,22 @@ function WorkspaceDataImportsContent({
 }
 
 export function DataImportsPage() {
-  const { batchId } = useParams<{ batchId?: string }>()
+  const { batchId, fileId } = useParams<{ batchId?: string; fileId?: string }>()
+  const navigate = useNavigate()
   const { activeMembership, activeWorkspaceId } = useAuth()
+  const prevWorkspaceRef = useRef<string | null>(activeWorkspaceId)
+
+  useEffect(() => {
+    if (
+      prevWorkspaceRef.current &&
+      activeWorkspaceId &&
+      prevWorkspaceRef.current !== activeWorkspaceId &&
+      batchId
+    ) {
+      navigate('/data-imports', { replace: true })
+    }
+    prevWorkspaceRef.current = activeWorkspaceId
+  }, [activeWorkspaceId, batchId, navigate])
 
   if (!activeWorkspaceId) {
     return null
@@ -98,6 +119,7 @@ export function DataImportsPage() {
       workspaceId={activeWorkspaceId}
       canUpload={canUpload}
       batchId={batchId}
+      fileId={fileId}
     />
   )
 }

@@ -46,6 +46,7 @@ function makeBatchDetail(overrides: Partial<ImportBatchDetail> = {}): ImportBatc
         content_type: 'text/csv',
         file_size_bytes: 128,
         file_hash: 'a'.repeat(64),
+        column_mapping_id: null,
         duplicate_warning: null,
         created_at: '2026-12-16T05:00:00Z',
       },
@@ -118,6 +119,7 @@ describe('Data Imports WP-02', () => {
           content_type: 'text/csv',
           file_size_bytes: 128,
           file_hash: 'a'.repeat(64),
+          column_mapping_id: null,
           duplicate_warning: {
             is_duplicate: true,
             previous_import_file_id: 'file-1',

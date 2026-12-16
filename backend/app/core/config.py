@@ -83,6 +83,12 @@ class Settings(BaseSettings):
     )
     MAX_UPLOAD_FILES_PER_BATCH: int = Field(default=10, ge=1, le=25)
 
+    # File Parsing & Preview Limits (WP-03)
+    MAX_PARSE_ROWS: int = Field(default=100_000, ge=100, le=500_000)
+    MAX_PARSE_PREVIEW_ROWS: int = Field(default=50, ge=5, le=200)
+    MAX_PARSE_COLUMNS: int = Field(default=200, ge=10, le=1000)
+    HEADER_SCAN_ROWS: int = Field(default=25, ge=5, le=100)
+
     @property
     def cookie_secure(self) -> bool:
         """Resolve effective Secure flag for cookies."""

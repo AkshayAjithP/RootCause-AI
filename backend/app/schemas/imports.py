@@ -35,6 +35,7 @@ class ImportFileResponse(BaseModel):
     content_type: str
     file_size_bytes: int
     file_hash: str
+    column_mapping_id: uuid.UUID | None = None
     duplicate_warning: DuplicateFileWarningResponse | None = None
     created_at: datetime
 

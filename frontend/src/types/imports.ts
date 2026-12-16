@@ -34,6 +34,7 @@ export interface ImportFileItem {
   content_type: string
   file_size_bytes: number
   file_hash: string
+  column_mapping_id: string | null
   duplicate_warning: DuplicateFileWarning | null
   created_at: string
 }
@@ -72,6 +73,147 @@ export interface ImportBatchUploadResponse {
 
 export interface PaginatedImportBatchesResponse {
   items: ImportBatchSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export type HeaderConfidence = 'high' | 'medium' | 'low' | 'none'
+export type MatchMethod =
+  | 'exact'
+  | 'case_insensitive'
+  | 'normalized_alias'
+  | 'token_overlap'
+  | 'ambiguous'
+  | 'unmapped'
+
+export interface CanonicalFieldSpec {
+  name: string
+  label: string
+  level: 'header' | 'line'
+  required_mode: 'always' | 'when_line_mapped' | 'optional'
+  expected_type: 'string' | 'decimal' | 'date' | 'integer'
+  description: string
+}
+
+export interface ParsedWorksheet {
+  name: string
+  index: number
+  is_hidden: boolean
+  is_empty: boolean
+}
+
+export interface ParsedColumn {
+  position: number
+  raw_name: string
+  display_name: string
+  is_blank_header: boolean
+  is_duplicate_header: boolean
+  sample_values: Array<string | null>
+}
+
+export interface ParsedRow {
+  source_row_number: number
+  cells: Record<string, string | null>
+  raw_values: Array<string | null>
+  has_column_mismatch: boolean
+}
+
+export interface ParserWarning {
+  code: string
+  message: string
+  source_row_number: number | null
+}
+
+export interface HeaderDetection {
+  selected_row_number: number | null
+  confidence: HeaderConfidence
+  reason: string
+  candidate_rows: number[]
+}
+
+export interface ColumnMappingSuggestion {
+  source_column: string
+  position: number
+  suggested_canonical_field: string | null
+  confidence: number
+  match_method: MatchMethod
+  requires_confirmation: boolean
+  candidate_fields: string[]
+}
+
+export interface MappingTemplateSummary {
+  id: string
+  workspace_id: string
+  document_type: FinancialDocumentType
+  name: string
+  is_default: boolean
+  header_row_number: number
+  worksheet_name: string | null
+  delimiter: string | null
+  field_mappings: Record<string, string>
+  source_columns_signature: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface MatchingTemplateCandidate {
+  template: MappingTemplateSummary
+  similarity_score: number
+  matched_source_columns: number
+  total_template_columns: number
+  is_exact_structure_match: boolean
+}
+
+export interface SavedFileMapping {
+  id: string
+  file_id: string
+  document_type: FinancialDocumentType
+  is_template: boolean
+  template_name: string | null
+  is_default: boolean
+  worksheet_name: string | null
+  header_row_number: number
+  delimiter: string | null
+  field_mappings: Record<string, string>
+  unmapped_columns: string[]
+  updated_at: string
+}
+
+export interface ParsedFilePreview {
+  file_id: string
+  import_batch_id: string
+  original_filename: string
+  document_type: FinancialDocumentType
+  format: 'csv' | 'xlsx'
+  encoding: string | null
+  delimiter: string | null
+  worksheets: ParsedWorksheet[]
+  selected_worksheet: string | null
+  header_detection: HeaderDetection
+  columns: ParsedColumn[]
+  preview_rows: ParsedRow[]
+  total_data_rows: number
+  empty_row_count: number
+  warnings: ParserWarning[]
+  canonical_fields: CanonicalFieldSpec[]
+  suggestions: ColumnMappingSuggestion[]
+  matching_templates: MatchingTemplateCandidate[]
+  saved_mapping: SavedFileMapping | null
+}
+
+export interface SaveFileMappingPayload {
+  column_mapping_id?: string | null
+  save_as_template_name?: string | null
+  is_default?: boolean
+  worksheet_name?: string | null
+  header_row_number: number
+  delimiter?: ',' | ';' | '\t' | null
+  field_mappings: Record<string, string>
+}
+
+export interface PaginatedMappingTemplatesResponse {
+  items: MappingTemplateSummary[]
   total: number
   limit: number
   offset: number

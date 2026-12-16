@@ -371,6 +371,7 @@ class ImportService:
                 content_type=f.content_type,
                 file_size_bytes=f.file_size_bytes,
                 file_hash=f.file_hash,
+                column_mapping_id=f.column_mapping_id,
                 duplicate_warning=_build_duplicate_warning(prior) if prior is not None else None,
                 created_at=f.created_at,
             )

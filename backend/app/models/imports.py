@@ -106,6 +106,20 @@ class ColumnMapping(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "document_type IN ('purchase_order', 'goods_receipt', 'invoice', 'payment')",
             name="valid_mapping_document_type",
         ),
+        CheckConstraint(
+            "(is_template = false) OR (name IS NOT NULL AND char_length(btrim(name)) > 0)",
+            name="template_requires_name",
+        ),
+        CheckConstraint(
+            "(is_default = false) OR (is_template = true)",
+            name="default_requires_template",
+        ),
+        Index(
+            "ix_column_mappings_workspace_doc_template",
+            "workspace_id",
+            "document_type",
+            "is_template",
+        ),
     )
 
     workspace_id: Mapped[uuid.UUID] = mapped_column(
@@ -122,10 +136,16 @@ class ColumnMapping(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         _str_enum(FinancialDocumentType),
         nullable=False,
     )
-    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     mapping_json: Mapped[dict[str, Any]] = mapped_column(
         JSON().with_variant(JSONB(), "postgresql"),
         nullable=False,
+    )
+    is_template: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     is_default: Mapped[bool] = mapped_column(
         Boolean,
