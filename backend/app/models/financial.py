@@ -339,6 +339,7 @@ class Invoice(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("revision_number >= 1", name="positive_invoice_revision"),
         Index("ix_invoices_workspace_invoice_date", "workspace_id", "invoice_date"),
         Index("ix_invoices_workspace_po_ref", "workspace_id", "po_number_ref"),
+        Index("ix_invoices_workspace_gr_ref", "workspace_id", "gr_number_ref"),
     )
 
     workspace_id: Mapped[uuid.UUID] = mapped_column(

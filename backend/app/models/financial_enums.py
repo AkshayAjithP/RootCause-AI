@@ -70,3 +70,55 @@ class DocumentChangeType(StrEnum):
     CREATED = "created"
     LINE_ADDED = "line_added"
     CONFIRMED_UPDATE = "confirmed_update"
+
+
+class DocumentLinkType(StrEnum):
+    """Supported financial document-to-document relationship types."""
+
+    GR_TO_PO = "gr_to_po"
+    INVOICE_TO_PO = "invoice_to_po"
+    INVOICE_TO_GR = "invoice_to_gr"
+    PAYMENT_TO_INVOICE = "payment_to_invoice"
+
+
+class DocumentLinkStatus(StrEnum):
+    """Current resolution status of a financial document relationship."""
+
+    UNMATCHED = "unmatched"
+    AMBIGUOUS = "ambiguous"
+    MATCHED = "matched"
+    MANUALLY_LINKED = "manually_linked"
+    NOT_APPLICABLE = "not_applicable"
+
+
+class DocumentLinkSource(StrEnum):
+    """Origin of an invoice-to-goods-receipt link."""
+
+    AUTO = "auto"
+    MANUAL = "manual"
+
+
+class DocumentLinkMethod(StrEnum):
+    """Matching or resolution method recorded in relationship audit history."""
+
+    EXACT_REF = "exact_ref"
+    BACK_LINK = "back_link"
+    MANUAL = "manual"
+    UNLINK = "unlink"
+    RELINK = "relink"
+
+
+class ChangeSetStatus(StrEnum):
+    """Resolution lifecycle state for a document-level change set."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+class VendorResolutionStatus(StrEnum):
+    """Resolution lifecycle state for an ambiguous vendor identity case."""
+
+    PENDING = "pending"
+    RESOLVED = "resolved"
+    REJECTED = "rejected"

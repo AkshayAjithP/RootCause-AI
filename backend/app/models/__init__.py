@@ -20,7 +20,12 @@ from app.models.financial import (
     PurchaseOrderLine,
 )
 from app.models.financial_enums import (
+    ChangeSetStatus,
     DocumentChangeType,
+    DocumentLinkMethod,
+    DocumentLinkSource,
+    DocumentLinkStatus,
+    DocumentLinkType,
     FinancialDirection,
     FinancialDocumentType,
     ImportBatchStatus,
@@ -28,6 +33,7 @@ from app.models.financial_enums import (
     InvoiceSubtype,
     StorageProvider,
     ValidationSeverity,
+    VendorResolutionStatus,
 )
 from app.models.imports import (
     ColumnMapping,
@@ -36,18 +42,37 @@ from app.models.imports import (
     ImportRecord,
     ValidationIssue,
     Vendor,
+    VendorAlias,
+    VendorResolutionCase,
+    VendorResolutionCaseRecord,
 )
 from app.models.invitation import WorkspaceInvitation
 from app.models.membership import WorkspaceMembership, WorkspaceRole
 from app.models.password_reset import PasswordResetToken
+from app.models.transaction_linking import (
+    DocumentChangeSet,
+    DocumentChangeSetRecord,
+    DocumentLinkHistory,
+    DocumentLinkState,
+    InvoiceGoodsReceiptLink,
+)
 from app.models.user import User
 from app.models.workspace import Workspace
 
 __all__ = [
     "AuthSession",
     "Base",
+    "ChangeSetStatus",
     "ColumnMapping",
+    "DocumentChangeSet",
+    "DocumentChangeSetRecord",
     "DocumentChangeType",
+    "DocumentLinkHistory",
+    "DocumentLinkMethod",
+    "DocumentLinkSource",
+    "DocumentLinkState",
+    "DocumentLinkStatus",
+    "DocumentLinkType",
     "FinancialDirection",
     "FinancialDocumentRevision",
     "FinancialDocumentType",
@@ -59,6 +84,7 @@ __all__ = [
     "ImportRecord",
     "ImportRecordStatus",
     "Invoice",
+    "InvoiceGoodsReceiptLink",
     "InvoiceLine",
     "InvoiceSubtype",
     "NAMING_CONVENTION",
@@ -74,6 +100,10 @@ __all__ = [
     "ValidationIssue",
     "ValidationSeverity",
     "Vendor",
+    "VendorAlias",
+    "VendorResolutionCase",
+    "VendorResolutionCaseRecord",
+    "VendorResolutionStatus",
     "Workspace",
     "WorkspaceInvitation",
     "WorkspaceMembership",

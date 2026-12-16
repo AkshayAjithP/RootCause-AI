@@ -17,19 +17,21 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    func,
     text,
 )
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utc_now
 from app.models.financial_enums import (
     FinancialDocumentType,
     ImportBatchStatus,
     ImportRecordStatus,
     StorageProvider,
     ValidationSeverity,
+    VendorResolutionStatus,
 )
 
 if TYPE_CHECKING:
@@ -381,4 +383,189 @@ class ValidationIssue(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     import_record: Mapped["ImportRecord | None"] = relationship(
         back_populates="validation_issues",
         overlaps="import_batch",
+    )
+
+
+class VendorAlias(UUIDPrimaryKeyMixin, Base):
+    """Workspace-scoped confirmed alias mapping to an existing canonical vendor."""
+
+    __tablename__ = "vendor_aliases"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "vendor_id"],
+            ["vendors.workspace_id", "vendors.id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint(
+            "workspace_id",
+            "normalized_alias",
+            name="uq_vendor_aliases_ws_normalized_alias",
+        ),
+        CheckConstraint(
+            "char_length(btrim(alias_name)) > 0 AND char_length(btrim(normalized_alias)) > 0",
+            name="nonempty_vendor_alias",
+        ),
+        Index("ix_vendor_aliases_ws_vendor", "workspace_id", "vendor_id"),
+    )
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    vendor_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    alias_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    normalized_alias: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=func.now(),
+    )
+
+    vendor: Mapped["Vendor"] = relationship()
+    created_by: Mapped["User | None"] = relationship()
+
+
+class VendorResolutionCase(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Pending or resolved ambiguous vendor identity case for held import records."""
+
+    __tablename__ = "vendor_resolution_cases"
+    __table_args__ = (
+        UniqueConstraint(
+            "workspace_id",
+            "id",
+            name="uq_vendor_res_cases_workspace_id_id",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "import_batch_id"],
+            ["import_batches.workspace_id", "import_batches.id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "resolved_vendor_id"],
+            ["vendors.workspace_id", "vendors.id"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'resolved', 'rejected')",
+            name="valid_vendor_resolution_status",
+        ),
+        CheckConstraint(
+            "(status != 'resolved') OR (resolved_vendor_id IS NOT NULL)",
+            name="resolved_vendor_case_requires_vendor",
+        ),
+        CheckConstraint(
+            "(vendor_code_raw IS NOT NULL) OR (vendor_name_raw IS NOT NULL)",
+            name="vendor_res_case_has_raw_identity",
+        ),
+        Index(
+            "ix_vendor_res_cases_ws_batch_status",
+            "workspace_id",
+            "import_batch_id",
+            "status",
+        ),
+    )
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    import_batch_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    vendor_code_raw: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    vendor_name_raw: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ambiguity_reason: Mapped[str] = mapped_column(Text, nullable=False)
+    candidate_vendor_ids_json: Mapped[list[str] | dict[str, Any] | None] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"),
+        nullable=True,
+    )
+    status: Mapped[VendorResolutionStatus] = mapped_column(
+        _str_enum(VendorResolutionStatus),
+        nullable=False,
+        default=VendorResolutionStatus.PENDING,
+        server_default=text("'pending'"),
+    )
+    resolved_vendor_id: Mapped[uuid.UUID | None] = mapped_column(
+        nullable=True,
+        index=True,
+    )
+    save_alias: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+    resolved_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    resolution_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    resolved_vendor: Mapped["Vendor | None"] = relationship(
+        overlaps="import_batch",
+    )
+    resolved_by: Mapped["User | None"] = relationship()
+    record_links: Mapped[list["VendorResolutionCaseRecord"]] = relationship(
+        back_populates="resolution_case",
+        overlaps="resolved_vendor",
+    )
+
+
+class VendorResolutionCaseRecord(UUIDPrimaryKeyMixin, Base):
+    """Associates held ImportRecord rows with their VendorResolutionCase."""
+
+    __tablename__ = "vendor_resolution_case_records"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "resolution_case_id"],
+            ["vendor_resolution_cases.workspace_id", "vendor_resolution_cases.id"],
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "import_record_id"],
+            ["import_records.workspace_id", "import_records.id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint(
+            "workspace_id",
+            "import_record_id",
+            name="uq_vendor_res_case_records_ws_record",
+        ),
+        Index(
+            "ix_vendor_res_case_records_ws_case",
+            "workspace_id",
+            "resolution_case_id",
+        ),
+    )
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    resolution_case_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    import_record_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=func.now(),
+    )
+
+    resolution_case: Mapped["VendorResolutionCase"] = relationship(
+        back_populates="record_links",
+    )
+    import_record: Mapped["ImportRecord"] = relationship(
+        overlaps="record_links,resolution_case",
     )
