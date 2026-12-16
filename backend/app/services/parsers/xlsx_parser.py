@@ -6,7 +6,7 @@ import posixpath
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from typing import Any, BinaryIO
@@ -534,3 +534,95 @@ def parse_xlsx_stream(
         empty_row_count=empty_row_count,
         warnings=warnings,
     )
+
+
+def iter_xlsx_rows(
+    stream: BinaryIO,
+    *,
+    header_row_number: int,
+    worksheet_name: str | None = None,
+    max_parse_rows: int = 100_000,
+    max_columns: int = 200,
+) -> Iterator[ParsedRow]:
+    """Stream all data rows from an XLSX worksheet in read_only mode."""
+    if header_row_number < 1:
+        raise BadRequestException("header_row_number must be >= 1.", code="INVALID_HEADER_ROW")
+
+    stream.seek(0)
+    try:
+        workbook = openpyxl.load_workbook(stream, read_only=True, data_only=True)
+    except (
+        InvalidFileException,
+        zipfile.BadZipFile,
+        ET.ParseError,
+        KeyError,
+        OSError,
+        ValueError,
+    ) as exc:
+        raise BadRequestException(
+            "Corrupted or unreadable Excel (.xlsx) workbook.",
+            code="MALFORMED_FILE",
+        ) from exc
+
+    try:
+        sheet_names = list(workbook.sheetnames)
+        if not sheet_names:
+            return
+        target_name = worksheet_name
+        if target_name is None:
+            for name in sheet_names:
+                ws_cand = workbook[name]
+                if ws_cand.sheet_state == "visible":
+                    target_name = name
+                    break
+            if target_name is None:
+                target_name = sheet_names[0]
+        elif target_name not in sheet_names:
+            raise BadRequestException(
+                f"Worksheet '{target_name}' was not found in workbook.",
+                code="WORKSHEET_NOT_FOUND",
+            )
+
+        ws = workbook[target_name]
+        columns: list[ParsedColumn] = []
+        header_found = False
+        yielded = 0
+
+        for row_idx, raw_row in enumerate(
+            ws.iter_rows(values_only=True, max_col=max_columns),
+            start=1,
+        ):
+            norm_row = [_stringify_cell_value(v) for v in raw_row]
+            trimmed = _trim_trailing_none(norm_row)
+            is_empty = not any(c is not None for c in trimmed)
+
+            if not header_found:
+                if row_idx < header_row_number:
+                    continue
+                if is_empty:
+                    raise BadRequestException(
+                        f"Selected header row {header_row_number} is empty.",
+                        code="EMPTY_HEADER_ROW",
+                    )
+                columns = _build_columns(trimmed, [], row_idx)
+                header_found = True
+                continue
+
+            if is_empty:
+                continue
+
+            yielded += 1
+            if yielded > max_parse_rows:
+                break
+
+            has_mismatch = len(trimmed) > len(columns)
+            padded = norm_row[: len(columns)] + [None] * max(0, len(columns) - len(norm_row))
+            cells = {col.display_name: padded[col.position] for col in columns}
+            yield ParsedRow(
+                source_row_number=row_idx,
+                cells=cells,
+                raw_values=padded,
+                has_column_mismatch=has_mismatch,
+            )
+    finally:
+        workbook.close()

@@ -218,3 +218,40 @@ export interface PaginatedMappingTemplatesResponse {
   limit: number
   offset: number
 }
+
+export type DecimalFormatHint = 'auto' | 'dot_decimal' | 'comma_decimal'
+export type NormalizationStatus = 'normalized' | 'empty' | 'error' | 'ambiguous'
+
+export interface NormalizedFieldPreview {
+  canonical_field: string
+  source_column: string | null
+  raw_value: string | null
+  normalized_value: string | number | null
+  status: NormalizationStatus
+  error_code: string | null
+  error_message: string | null
+  applied_rule: string | null
+}
+
+export interface NormalizedRowPreview {
+  source_row_number: number
+  row_hash: string
+  status: 'normalized' | 'failed'
+  fields: NormalizedFieldPreview[]
+  unmapped_raw: Record<string, string | null>
+  issue_count: number
+}
+
+export interface NormalizedFilePreview {
+  file_id: string
+  import_batch_id: string
+  document_type: FinancialDocumentType
+  date_format: string | null
+  decimal_format: DecimalFormatHint
+  total_preview_rows: number
+  normalized_row_count: number
+  failed_row_count: number
+  field_issue_count: number
+  mapped_fields: string[]
+  rows: NormalizedRowPreview[]
+}

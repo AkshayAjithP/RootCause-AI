@@ -31,8 +31,13 @@ from app.schemas.mappings import (
     SaveFileMappingRequest,
     UpdateMappingTemplateRequest,
 )
+from app.schemas.normalization import (
+    NormalizedFilePreviewResponse,
+    NormalizePreviewRequest,
+)
 from app.services.import_service import ImportService
 from app.services.mapping_service import MappingService
+from app.services.normalization_service import NormalizationService
 
 router = APIRouter(prefix="/imports", tags=["Data Imports"])
 
@@ -146,6 +151,29 @@ def parse_import_file(
         worksheet_name=opts.worksheet_name,
         header_row_number=opts.header_row_number,
         delimiter=opts.delimiter,
+    )
+
+
+@router.post(
+    "/files/{file_id}/normalize-preview",
+    response_model=NormalizedFilePreviewResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Preview deterministic data normalization for a mapped import file",
+)
+def normalize_import_file_preview(
+    file_id: uuid.UUID,
+    payload: NormalizePreviewRequest | None = None,
+    ctx: WorkspaceContext = Depends(get_workspace_context),
+    db: Session = Depends(get_db),
+) -> NormalizedFilePreviewResponse:
+    """Run bounded in-memory normalization preview using the file's saved mapping."""
+    opts = payload or NormalizePreviewRequest()
+    return NormalizationService().normalize_file_preview(
+        db,
+        workspace_id=ctx.workspace.id,
+        file_id=file_id,
+        date_format=opts.date_format,
+        decimal_format=opts.decimal_format,
     )
 
 

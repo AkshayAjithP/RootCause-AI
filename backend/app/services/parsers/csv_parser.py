@@ -396,3 +396,82 @@ def parse_csv_stream(
         empty_row_count=empty_row_count,
         warnings=warnings,
     )
+
+
+def iter_csv_rows(
+    stream: BinaryIO,
+    *,
+    header_row_number: int,
+    delimiter: str | None = None,
+    max_parse_rows: int = 100_000,
+    max_columns: int = 200,
+) -> Iterator[ParsedRow]:
+    """Stream all data rows from a CSV file in bounded memory using saved header config."""
+    if delimiter is not None and delimiter not in _CANDIDATE_DELIMITERS:
+        raise BadRequestException(
+            "Unsupported CSV delimiter. Allowed values: ',', ';', or '\\t'.",
+            code="INVALID_DELIMITER",
+        )
+    if header_row_number < 1:
+        raise BadRequestException("header_row_number must be >= 1.", code="INVALID_HEADER_ROW")
+
+    encoding = _detect_encoding(stream)
+    chosen_delim = delimiter
+    if chosen_delim is None:
+        stream.seek(0)
+        sample_lines: list[str] = []
+        for idx, line in enumerate(_iter_decoded_lines(stream, encoding=encoding)):
+            sample_lines.append(line)
+            if idx >= 75:
+                break
+        chosen_delim = _detect_delimiter(sample_lines)
+
+    stream.seek(0)
+    reader = csv.reader(
+        _iter_decoded_lines(stream, encoding=encoding),
+        delimiter=chosen_delim,
+    )
+    columns: list[ParsedColumn] = []
+    prev_end_line = 0
+    header_found = False
+    yielded = 0
+
+    try:
+        for raw_row in reader:
+            start_line = prev_end_line + 1
+            prev_end_line = reader.line_num
+            if len(raw_row) > max_columns:
+                raw_row = raw_row[:max_columns]
+            norm_row = [_normalize_cell(c) for c in raw_row]
+            is_empty = not any(c is not None for c in norm_row)
+
+            if not header_found:
+                if start_line < header_row_number:
+                    continue
+                if is_empty:
+                    raise BadRequestException(
+                        f"Selected header row {header_row_number} is empty.",
+                        code="EMPTY_HEADER_ROW",
+                    )
+                columns = _build_columns(norm_row, [], start_line)
+                header_found = True
+                continue
+
+            if is_empty:
+                continue
+
+            yielded += 1
+            if yielded > max_parse_rows:
+                break
+
+            has_mismatch = len(norm_row) != len(columns)
+            padded = norm_row + [None] * max(0, len(columns) - len(norm_row))
+            cells = {col.display_name: padded[col.position] for col in columns}
+            yield ParsedRow(
+                source_row_number=start_line,
+                cells=cells,
+                raw_values=padded[: len(columns)],
+                has_column_mismatch=has_mismatch,
+            )
+    finally:
+        stream.seek(0)

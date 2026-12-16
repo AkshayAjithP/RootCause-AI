@@ -1,8 +1,10 @@
 import type {
+  DecimalFormatHint,
   FinancialDocumentType,
   ImportBatchDetail,
   ImportBatchStatus,
   ImportBatchUploadResponse,
+  NormalizedFilePreview,
   PaginatedImportBatchesResponse,
   PaginatedMappingTemplatesResponse,
   ParsedFilePreview,
@@ -122,6 +124,22 @@ export const importsApi = {
     const qs = documentType ? `?document_type=${encodeURIComponent(documentType)}` : ''
     const response = await apiClient.get<PaginatedMappingTemplatesResponse>(
       `/api/v1/imports/mappings${qs}`,
+      { signal: options.signal },
+    )
+    return response.data
+  },
+
+  async normalizeFilePreview(
+    fileId: string,
+    params: {
+      date_format?: string | null
+      decimal_format?: DecimalFormatHint
+    } = {},
+    options: { signal?: AbortSignal } = {},
+  ): Promise<NormalizedFilePreview> {
+    const response = await apiClient.post<NormalizedFilePreview>(
+      `/api/v1/imports/files/${encodeURIComponent(fileId)}/normalize-preview`,
+      params,
       { signal: options.signal },
     )
     return response.data

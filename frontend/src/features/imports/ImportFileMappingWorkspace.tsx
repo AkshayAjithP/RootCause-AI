@@ -16,7 +16,9 @@ import { ApiClientError } from '../../lib/apiClient'
 import { importsApi } from '../../lib/importsApi'
 import type {
   CanonicalFieldSpec,
+  DecimalFormatHint,
   HeaderConfidence,
+  NormalizedFilePreview,
   ParsedFilePreview,
   SavedFileMapping,
 } from '../../types/imports'
@@ -96,14 +98,28 @@ export function ImportFileMappingWorkspace({
   const [saveAsTemplate, setSaveAsTemplate] = useState(false)
   const [templateName, setTemplateName] = useState('')
   const [setAsDefault, setSetAsDefault] = useState(false)
-  const [previewMode, setPreviewMode] = useState<'raw' | 'mapped'>('raw')
+  const [previewMode, setPreviewMode] = useState<'raw' | 'mapped' | 'normalized'>('raw')
+  const [dateFormatHint, setDateFormatHint] = useState<string>('')
+  const [decimalFormatHint, setDecimalFormatHint] = useState<DecimalFormatHint>('auto')
+  const [normState, setNormState] = useState<{
+    loadedKey: string | null
+    data: NormalizedFilePreview | null
+    error: string | null
+  }>({
+    loadedKey: null,
+    data: null,
+    error: null,
+  })
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [savedResult, setSavedResult] = useState<SavedFileMapping | null>(null)
 
   const requestSeqRef = useRef(0)
+  const normSeqRef = useRef(0)
   const requestKey = `${workspaceId}|${fileId}|${JSON.stringify(parseParams)}`
   const isLoading = fetchState.loadedKey !== requestKey
+  const normKey = `${workspaceId}|${fileId}|${savedResult?.id ?? ''}|${dateFormatHint}|${decimalFormatHint}`
+  const isNormLoading = previewMode === 'normalized' && savedResult !== null && normState.loadedKey !== normKey
 
   useEffect(() => {
     const seq = ++requestSeqRef.current
@@ -143,6 +159,49 @@ export function ImportFileMappingWorkspace({
 
     return () => controller.abort()
   }, [workspaceId, fileId, parseParams, requestKey])
+
+  useEffect(() => {
+    if (previewMode !== 'normalized' || !savedResult) {
+      return
+    }
+    const seq = ++normSeqRef.current
+    const controller = new AbortController()
+
+    importsApi
+      .normalizeFilePreview(
+        fileId,
+        {
+          date_format: dateFormatHint || null,
+          decimal_format: decimalFormatHint,
+        },
+        { signal: controller.signal },
+      )
+      .then((res) => {
+        if (seq !== normSeqRef.current) {
+          return
+        }
+        setNormState({
+          loadedKey: normKey,
+          data: res,
+          error: null,
+        })
+      })
+      .catch((err) => {
+        if (seq !== normSeqRef.current || controller.signal.aborted) {
+          return
+        }
+        setNormState({
+          loadedKey: normKey,
+          data: null,
+          error:
+            err instanceof ApiClientError
+              ? err.message
+              : 'Unable to load normalized preview.',
+        })
+      })
+
+    return () => controller.abort()
+  }, [previewMode, savedResult, fileId, dateFormatHint, decimalFormatHint, normKey])
 
   const preview = fetchState.preview
 
@@ -629,7 +688,7 @@ export function ImportFileMappingWorkspace({
               {preview.total_data_rows} rows)
             </h3>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <Button
               type="button"
               variant={previewMode === 'raw' ? 'primary' : 'secondary'}
@@ -647,10 +706,150 @@ export function ImportFileMappingWorkspace({
             >
               Mapped Preview
             </Button>
+            <Button
+              type="button"
+              variant={previewMode === 'normalized' ? 'primary' : 'secondary'}
+              size="sm"
+              disabled={!savedResult}
+              onClick={() => setPreviewMode('normalized')}
+            >
+              Normalized Preview
+            </Button>
           </div>
         </div>
 
-        {preview.preview_rows.length === 0 ? (
+        {previewMode === 'normalized' ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 rounded-lg border border-sand bg-surface-alt/40 p-3 dark:border-slate-800 dark:bg-slate-900/40 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="norm-date-format-select"
+                  className="mb-1 block text-xs font-medium text-ink dark:text-slate-200"
+                >
+                  Date Format Hint
+                </label>
+                <select
+                  id="norm-date-format-select"
+                  value={dateFormatHint}
+                  onChange={(e) => setDateFormatHint(e.target.value)}
+                  className="w-full rounded-lg border border-sand bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  <option value="">Auto-detect (rejects ambiguous DD/MM vs MM/DD)</option>
+                  <option value="%d/%m/%Y">DD/MM/YYYY (%d/%m/%Y)</option>
+                  <option value="%m/%d/%Y">MM/DD/YYYY (%m/%d/%Y)</option>
+                  <option value="%Y-%m-%d">YYYY-MM-DD (%Y-%m-%d)</option>
+                  <option value="%d.%m.%Y">DD.MM.YYYY (%d.%m.%Y)</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="norm-decimal-format-select"
+                  className="mb-1 block text-xs font-medium text-ink dark:text-slate-200"
+                >
+                  Decimal Format Hint
+                </label>
+                <select
+                  id="norm-decimal-format-select"
+                  value={decimalFormatHint}
+                  onChange={(e) =>
+                    setDecimalFormatHint(e.target.value as DecimalFormatHint)
+                  }
+                  className="w-full rounded-lg border border-sand bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-accent focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                >
+                  <option value="auto">Auto-detect (flags ambiguous 3-digit separators)</option>
+                  <option value="dot_decimal">Dot Decimal (1,234.56)</option>
+                  <option value="comma_decimal">Comma Decimal (1.234,56)</option>
+                </select>
+              </div>
+            </div>
+
+            {isNormLoading ? (
+              <LoadingState title="Running deterministic normalization preview..." />
+            ) : normState.error ? (
+              <ErrorState title="Normalization preview failed" description={normState.error} />
+            ) : normState.data ? (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="success">
+                    {normState.data.normalized_row_count} Normalized
+                  </Badge>
+                  <Badge variant={normState.data.failed_row_count > 0 ? 'warning' : 'neutral'}>
+                    {normState.data.failed_row_count} Row(s) with Issues
+                  </Badge>
+                  {normState.data.field_issue_count > 0 && (
+                    <Badge variant="danger">
+                      {normState.data.field_issue_count} Field Issue(s)
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-sand text-left text-xs dark:divide-slate-800">
+                    <thead>
+                      <tr className="font-medium uppercase tracking-wide text-ink-muted dark:text-slate-400">
+                        <th className="py-2 pr-3">Row #</th>
+                        <th className="py-2 pr-3">Row Status</th>
+                        {normState.data.mapped_fields.map((field) => (
+                          <th key={field} className="py-2 pr-3">
+                            {field} (Raw → Normalized)
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-sand/70 dark:divide-slate-800/70">
+                      {normState.data.rows.map((row) => {
+                        const byField = Object.fromEntries(
+                          row.fields.map((f) => [f.canonical_field, f]),
+                        )
+                        return (
+                          <tr key={row.source_row_number}>
+                            <td className="py-2 pr-3 font-mono text-ink-muted dark:text-slate-400">
+                              {row.source_row_number}
+                            </td>
+                            <td className="py-2 pr-3">
+                              <Badge variant={row.status === 'normalized' ? 'success' : 'danger'}>
+                                {row.status === 'normalized' ? 'Ready' : `${row.issue_count} Issue(s)`}
+                              </Badge>
+                            </td>
+                            {normState.data!.mapped_fields.map((field) => {
+                              const cell = byField[field]
+                              if (!cell) {
+                                return (
+                                  <td key={field} className="py-2 pr-3 text-ink-muted">
+                                    —
+                                  </td>
+                                )
+                              }
+                              const isIssue = cell.status === 'error' || cell.status === 'ambiguous'
+                              return (
+                                <td key={field} className="max-w-[240px] py-2 pr-3 align-top">
+                                  <div className="text-[11px] text-ink-muted dark:text-slate-400">
+                                    Raw: {cell.raw_value ?? '—'}
+                                  </div>
+                                  {isIssue ? (
+                                    <div className="mt-0.5 font-medium text-rose-700 dark:text-rose-300">
+                                      {cell.error_code}: {cell.error_message}
+                                    </div>
+                                  ) : (
+                                    <div className="mt-0.5 font-medium text-ink dark:text-slate-100">
+                                      {cell.normalized_value !== null && cell.normalized_value !== undefined
+                                        ? String(cell.normalized_value)
+                                        : '—'}
+                                    </div>
+                                  )}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : preview.preview_rows.length === 0 ? (
           <p className="text-xs text-ink-secondary dark:text-slate-400">
             No data rows available to preview.
           </p>

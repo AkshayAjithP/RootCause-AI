@@ -322,4 +322,150 @@ describe('File Parsing & Column Mapping Workspace (WP-03)', () => {
     expect(screen.queryByRole('button', { name: /Save Mapping/i })).not.toBeInTheDocument()
     expect(screen.getByLabelText('Map Invoice No')).toBeDisabled()
   })
+
+  it('supports Normalized Preview with raw vs normalized comparison and ambiguity hints', async () => {
+    mockUseAuth.mockReturnValue({
+      activeWorkspaceId: 'ws-1',
+      activeMembership: { workspace_id: 'ws-1', role: 'analyst' },
+    })
+
+    const savedMapping: SavedFileMapping = {
+      id: 'map-1',
+      file_id: 'file-1',
+      document_type: 'invoice',
+      is_template: false,
+      template_name: null,
+      is_default: false,
+      worksheet_name: 'Invoices',
+      header_row_number: 2,
+      delimiter: null,
+      field_mappings: {
+        invoice_number: 'Invoice No',
+        vendor_name_raw: 'Vendor Name',
+        currency: 'Currency',
+        total_amount: 'Total Amount',
+        invoice_date: 'Invoice Date',
+      },
+      unmapped_columns: [],
+      updated_at: '2026-12-16T10:00:00Z',
+    }
+    vi.spyOn(importsApi, 'parseFile').mockResolvedValue(
+      makeParsedPreview({ saved_mapping: savedMapping }),
+    )
+
+    const normSpy = vi
+      .spyOn(importsApi, 'normalizeFilePreview')
+      .mockResolvedValueOnce({
+        file_id: 'file-1',
+        import_batch_id: 'batch-1',
+        document_type: 'invoice',
+        date_format: null,
+        decimal_format: 'auto',
+        total_preview_rows: 1,
+        normalized_row_count: 0,
+        failed_row_count: 1,
+        field_issue_count: 1,
+        mapped_fields: ['invoice_number', 'invoice_date'],
+        rows: [
+          {
+            source_row_number: 3,
+            row_hash: 'h'.repeat(64),
+            status: 'failed',
+            unmapped_raw: {},
+            issue_count: 1,
+            fields: [
+              {
+                canonical_field: 'invoice_number',
+                source_column: 'Invoice No',
+                raw_value: '000INV-1',
+                normalized_value: '000INV-1',
+                status: 'normalized',
+                error_code: null,
+                error_message: null,
+                applied_rule: 'identifier_preserve_leading_zeros',
+              },
+              {
+                canonical_field: 'invoice_date',
+                source_column: 'Invoice Date',
+                raw_value: '03/04/2026',
+                normalized_value: null,
+                status: 'ambiguous',
+                error_code: 'AMBIGUOUS_DATE',
+                error_message: 'Ambiguous date.',
+                applied_rule: 'ambiguous_dmy_mdy',
+              },
+            ],
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        file_id: 'file-1',
+        import_batch_id: 'batch-1',
+        document_type: 'invoice',
+        date_format: '%d/%m/%Y',
+        decimal_format: 'auto',
+        total_preview_rows: 1,
+        normalized_row_count: 1,
+        failed_row_count: 0,
+        field_issue_count: 0,
+        mapped_fields: ['invoice_number', 'invoice_date'],
+        rows: [
+          {
+            source_row_number: 3,
+            row_hash: 'h'.repeat(64),
+            status: 'normalized',
+            unmapped_raw: {},
+            issue_count: 0,
+            fields: [
+              {
+                canonical_field: 'invoice_number',
+                source_column: 'Invoice No',
+                raw_value: '000INV-1',
+                normalized_value: '000INV-1',
+                status: 'normalized',
+                error_code: null,
+                error_message: null,
+                applied_rule: 'identifier_preserve_leading_zeros',
+              },
+              {
+                canonical_field: 'invoice_date',
+                source_column: 'Invoice Date',
+                raw_value: '03/04/2026',
+                normalized_value: '2026-04-03',
+                status: 'normalized',
+                error_code: null,
+                error_message: null,
+                applied_rule: 'explicit:%d/%m/%Y',
+              },
+            ],
+          },
+        ],
+      })
+
+    render(
+      <MemoryRouter initialEntries={['/data-imports/batch-1/files/file-1']}>
+        <Routes>
+          <Route
+            path="/data-imports/:batchId/files/:fileId"
+            element={<DataImportsPage />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('invoices.xlsx')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Normalized Preview' }))
+
+    expect(await screen.findByText(/AMBIGUOUS_DATE/i)).toBeInTheDocument()
+    expect(screen.getByText(/Raw: 000INV-1/i)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Date Format Hint'), {
+      target: { value: '%d/%m/%Y' },
+    })
+
+    await waitFor(() => {
+      expect(normSpy).toHaveBeenCalledTimes(2)
+    })
+    expect(await screen.findByText('2026-04-03')).toBeInTheDocument()
+  })
 })
