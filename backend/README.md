@@ -219,6 +219,12 @@ alembic upgrade head --sql
 - **Platform Super Admin (`/api/v1/admin/*`)**:
   - Restricted to `is_super_admin=True`: paginated user/workspace management, one-time temporary password provisioning, user/workspace status toggles (with self-deactivation protection), and platform-level audit logs (`workspace_id IS NULL`). Super Admins have no implicit workspace access.
 
+## M03 Financial & Import Schema (`app/models/imports.py`, `app/models/financial.py`)
+
+- **Import Lifecycle & Vendor Master**: `vendors`, `column_mappings`, `import_batches`, `import_files` (private object-storage metadata + SHA-256 `file_hash`), `import_records` (immutable row lineage + `row_hash`), and `validation_issues`.
+- **Financial Documents & Line Items**: `purchase_orders` / `purchase_order_lines`, `goods_receipts` / `goods_receipt_lines`, `invoices` / `invoice_lines` (supporting `standard_invoice` + `credit_note` via positive `Numeric(18, 4)` amounts and `financial_direction`), and `payments`.
+- **Tenant Integrity**: Every M03 table is scoped by `workspace_id` (`ON DELETE RESTRICT`) and uses composite `(workspace_id, id)` foreign keys to prevent cross-workspace record linking.
+
 ## Linting & Testing
 
 ```bash
