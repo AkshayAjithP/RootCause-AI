@@ -51,7 +51,12 @@ ALLOWED_BATCH_TRANSITIONS: dict[ImportBatchStatus, frozenset[ImportBatchStatus]]
     ),
     ImportBatchStatus.COMPLETED: frozenset(),
     ImportBatchStatus.COMPLETED_WITH_ERRORS: frozenset(),
-    ImportBatchStatus.FAILED: frozenset({ImportBatchStatus.VALIDATING}),
+    ImportBatchStatus.FAILED: frozenset(
+        {
+            ImportBatchStatus.VALIDATING,
+            ImportBatchStatus.IMPORTING,
+        }
+    ),
 }
 
 _DUPLICATE_WARNING_MESSAGE = (

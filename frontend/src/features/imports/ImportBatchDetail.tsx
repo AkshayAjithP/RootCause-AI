@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, FileSpreadsheet } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -7,7 +8,9 @@ import { ErrorState } from '../../components/ui/ErrorState'
 import { LoadingState } from '../../components/ui/LoadingState'
 import { ApiClientError } from '../../lib/apiClient'
 import { importsApi } from '../../lib/importsApi'
+import { transactionsApi } from '../../lib/transactionsApi'
 import type { ImportBatchDetail } from '../../types/imports'
+import type { CommitBatchResponse } from '../../types/transactions'
 import { ImportValidationPanel } from './ImportValidationPanel'
 import {
   formatDocumentType,
@@ -42,10 +45,33 @@ export function ImportBatchDetailView({
     batch: null,
     errorMessage: null,
   })
+  const [committing, setCommitting] = useState(false)
+  const [commitResult, setCommitResult] = useState<CommitBatchResponse | null>(null)
+  const [commitError, setCommitError] = useState<string | null>(null)
+  const [reloadToken, setReloadToken] = useState(0)
   const requestSeqRef = useRef(0)
 
-  const requestKey = `${workspaceId}|${batchId}`
+  const requestKey = `${workspaceId}|${batchId}|${reloadToken}`
   const isLoading = state.loadedKey !== requestKey
+
+  async function handleCommitBatch() {
+    if (committing) return
+    setCommitting(true)
+    setCommitError(null)
+    try {
+      const res = await transactionsApi.commitImportBatch(batchId)
+      setCommitResult(res)
+      setReloadToken((t) => t + 1)
+    } catch (err) {
+      setCommitError(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Failed to commit validated records.',
+      )
+    } finally {
+      setCommitting(false)
+    }
+  }
 
   useEffect(() => {
     const seq = ++requestSeqRef.current
@@ -109,8 +135,58 @@ export function ImportBatchDetailView({
           <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
           Back to Import History
         </Button>
-        <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+        <div className="flex items-center gap-2">
+          {canEditMapping &&
+            (batch.status === 'validated' ||
+              (batch.status === 'failed' && batch.valid_rows > 0)) && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                disabled={committing}
+                onClick={handleCommitBatch}
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                {committing ? 'Committing...' : 'Commit Validated Records'}
+              </Button>
+            )}
+          <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
+        </div>
       </div>
+
+      {commitError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+        >
+          {commitError}
+        </div>
+      )}
+
+      {commitResult && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+        >
+          <span>
+            Committed {commitResult.documents_created} document(s),{' '}
+            {commitResult.lines_added} line(s), {commitResult.skipped_rows}{' '}
+            skipped, {commitResult.change_sets_created} change set(s),{' '}
+            {commitResult.vendor_cases_created} vendor case(s).
+          </span>
+          <div className="flex gap-3 text-xs font-semibold underline">
+            <Link to="/transactions">View Transactions</Link>
+            {commitResult.change_sets_created > 0 && (
+              <Link to="/transactions?tab=change-sets">Review Change Sets</Link>
+            )}
+            {commitResult.vendor_cases_created > 0 && (
+              <Link to="/transactions?tab=vendor-resolutions">
+                Resolve Vendors
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
 
       <Card className="space-y-4">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

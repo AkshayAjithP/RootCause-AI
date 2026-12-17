@@ -40,6 +40,7 @@ from app.schemas.normalization import (
     NormalizedFilePreviewResponse,
     NormalizePreviewRequest,
 )
+from app.schemas.transactions import CommitBatchResponse
 from app.schemas.validation import (
     PaginatedImportRecordsResponse,
     PaginatedValidationIssuesResponse,
@@ -48,6 +49,7 @@ from app.schemas.validation import (
 from app.services.import_service import ImportService
 from app.services.mapping_service import MappingService
 from app.services.normalization_service import NormalizationService
+from app.services.transaction_commit_service import TransactionCommitService
 from app.services.validation_service import ValidationService
 
 router = APIRouter(prefix="/imports", tags=["Data Imports"])
@@ -370,3 +372,42 @@ def delete_mapping_template(
         ip_address=get_client_ip(request),
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/batches/{batch_id}/commit",
+    response_model=CommitBatchResponse,
+    responses=IMPORT_ERROR_RESPONSES,
+    summary="Commit eligible validated import records into financial documents",
+)
+def commit_import_batch(
+    request: Request,
+    batch_id: uuid.UUID,
+    ctx: WorkspaceContext = Depends(
+        require_workspace_roles(WorkspaceRole.WORKSPACE_ADMIN, WorkspaceRole.ANALYST)
+    ),
+    db: Session = Depends(get_db),
+) -> CommitBatchResponse:
+    """Atomically commit validated import records into workspace financial documents."""
+    res = TransactionCommitService().commit_batch(
+        db,
+        workspace_id=ctx.workspace.id,
+        batch_id=batch_id,
+        actor=ctx.user,
+        correlation_id=_correlation_id(request),
+        ip_address=get_client_ip(request),
+    )
+    return CommitBatchResponse(
+        batch_id=res.batch_id,
+        status=res.status,
+        total_rows=res.total_rows,
+        persisted_rows=res.persisted_rows,
+        skipped_rows=res.skipped_rows,
+        conflict_rows=res.conflict_rows,
+        invalid_rows=res.invalid_rows,
+        documents_created=res.documents_created,
+        lines_added=res.lines_added,
+        change_sets_created=res.change_sets_created,
+        vendor_cases_created=res.vendor_cases_created,
+        group_errors=res.group_errors,
+    )

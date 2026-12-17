@@ -12,6 +12,7 @@ import { AdministrationPage } from '../pages/AdministrationPage'
 import { DataImportsPage } from '../pages/DataImportsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { OverviewPage } from '../pages/OverviewPage'
+import { TransactionsPage } from '../pages/TransactionsPage'
 
 function AuthenticatedIndexRedirect() {
   const { user, activeMembership } = useAuth()
@@ -45,6 +46,8 @@ export function AppRouter() {
                 <OverviewPage />
               ) : item.id === 'data-imports' ? (
                 <DataImportsPage />
+              ) : item.id === 'transactions' ? (
+                <TransactionsPage />
               ) : item.id === 'administration' ? (
                 <AdministrationPage />
               ) : (
@@ -75,6 +78,14 @@ export function AppRouter() {
             element={
               <ProtectedRoute requireWorkspaceMembership>
                 <DataImportsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/transactions/:documentType/:documentId"
+            element={
+              <ProtectedRoute requireWorkspaceMembership>
+                <TransactionsPage />
               </ProtectedRoute>
             }
           />
