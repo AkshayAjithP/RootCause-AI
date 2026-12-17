@@ -13,7 +13,7 @@ spec:
         autoscaling.knative.dev/maxScale: "5"
     spec:
       containerConcurrency: 100
-      timeoutSeconds: 30
+      timeoutSeconds: 60
       containers:
         - image: ${REGION}-docker.pkg.dev/${PROJECT_ID}/rootcause-ai/frontend:${TAG}
           ports:

@@ -103,7 +103,10 @@ export const importsApi = {
     const response = await apiClient.post<ParsedFilePreview>(
       `/api/v1/imports/files/${encodeURIComponent(fileId)}/parse`,
       params,
-      { signal: options.signal },
+      {
+        timeoutMs: IMPORT_UPLOAD_TIMEOUT_MS,
+        signal: options.signal,
+      },
     )
     return response.data
   },
@@ -144,7 +147,10 @@ export const importsApi = {
     const response = await apiClient.post<NormalizedFilePreview>(
       `/api/v1/imports/files/${encodeURIComponent(fileId)}/normalize-preview`,
       params,
-      { signal: options.signal },
+      {
+        timeoutMs: IMPORT_UPLOAD_TIMEOUT_MS,
+        signal: options.signal,
+      },
     )
     return response.data
   },

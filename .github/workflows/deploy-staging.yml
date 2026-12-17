@@ -161,7 +161,7 @@ jobs:
             --build-arg VITE_APP_NAME="RootCause AI" \
             --build-arg VITE_APP_ENV="staging" \
             --build-arg VITE_API_BASE_URL="/" \
-            --build-arg VITE_API_TIMEOUT_MS="8000" \
+            --build-arg VITE_API_TIMEOUT_MS="15000" \
             -t "$IMAGE" \
             .
           docker push "$IMAGE"

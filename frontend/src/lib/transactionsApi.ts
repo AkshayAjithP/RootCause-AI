@@ -24,6 +24,7 @@ import type {
   VendorResolutionCaseSummary,
   VendorResolutionStatus,
 } from '../types/transactions'
+import { IMPORT_UPLOAD_TIMEOUT_MS } from './importsApi'
 import { apiClient } from './apiClient'
 
 export interface ListTransactionsParams {
@@ -43,9 +44,12 @@ export const transactionsApi = {
     options: { signal?: AbortSignal } = {},
   ): Promise<CommitBatchResponse> {
     const response = await apiClient.post<CommitBatchResponse>(
-      `/api/v1/imports/batches/${batchId}/commit`,
+      `/api/v1/imports/batches/${encodeURIComponent(batchId)}/commit`,
       undefined,
-      { signal: options.signal },
+      {
+        timeoutMs: IMPORT_UPLOAD_TIMEOUT_MS,
+        signal: options.signal,
+      },
     )
     return response.data
   },

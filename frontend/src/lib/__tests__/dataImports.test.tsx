@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DataImportsPage } from '../../pages/DataImportsPage'
 import type { ImportBatchDetail, PaginatedImportBatchesResponse } from '../../types/imports'
 import { apiClient, setApiAuthHandlers } from '../apiClient'
-import { importsApi } from '../importsApi'
+import { IMPORT_UPLOAD_TIMEOUT_MS, importsApi } from '../importsApi'
+import { transactionsApi } from '../transactionsApi'
 
 const mockUseAuth = vi.fn()
 
@@ -196,5 +197,23 @@ describe('Data Imports WP-02', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View' }))
     expect(await screen.findByText(/Batch ID: batch-1111/i)).toBeInTheDocument()
+  })
+
+  it('uses extended upload/processing timeout for parse, normalize preview, validate, and commit', async () => {
+    const postSpy = vi
+      .spyOn(apiClient, 'post')
+      .mockResolvedValue({ data: {} as never, correlationId: null, status: 200 })
+
+    await importsApi.parseFile('file-1')
+    await importsApi.normalizeFilePreview('file-1')
+    await importsApi.validateBatch('batch-1')
+    await transactionsApi.commitImportBatch('batch-1')
+
+    expect(postSpy).toHaveBeenCalledTimes(4)
+    for (const call of postSpy.mock.calls) {
+      expect(call[2]).toEqual(
+        expect.objectContaining({ timeoutMs: IMPORT_UPLOAD_TIMEOUT_MS }),
+      )
+    }
   })
 })
